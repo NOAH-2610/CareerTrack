@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import type { Application, Company } from "../../types";
+import ApplicationNotesPanel from "./ApplicationNotesPanel";
 import ApplicationOverlay from "./ApplicationOverlay";
 import ApplicationStatusBadge from "./ApplicationStatusBadge";
 import {
@@ -80,6 +81,7 @@ export interface ApplicationDetailDrawerProps {
     onClose: () => void;
     onEdit: (application: Application) => void;
     onDelete: (application: Application) => void;
+    token?: string | null;
     notesCount?: number | null;
     interviewsCount?: number | null;
 }
@@ -130,7 +132,8 @@ export default function ApplicationDetailDrawer({
     onClose,
     onEdit,
     onDelete,
-    notesCount = null,
+    token = null,
+    notesCount: notesCountProp = null,
     interviewsCount = null,
 }: ApplicationDetailDrawerProps) {
     const sectionId = useId();
@@ -144,6 +147,10 @@ export default function ApplicationDetailDrawer({
         notes: null,
         interviews: null,
     });
+    const [hasActivatedNotesTab, setHasActivatedNotesTab] = useState(false);
+    const [loadedNotesCount, setLoadedNotesCount] = useState<number | null>(
+        null,
+    );
     const applicationId = application?.id ?? null;
     const activeDrawerKey =
         isOpen && applicationId !== null ? applicationId : null;
@@ -154,7 +161,20 @@ export default function ApplicationDetailDrawer({
         if (activeTab !== "details") {
             setActiveTab("details");
         }
+        if (hasActivatedNotesTab) {
+            setHasActivatedNotesTab(false);
+        }
+        if (loadedNotesCount !== null) {
+            setLoadedNotesCount(null);
+        }
     }
+
+    const notesCount =
+        typeof notesCountProp === "number" ? notesCountProp : loadedNotesCount;
+    const shouldMountNotesPanel =
+        activeDrawerKey !== null &&
+        applicationId !== null &&
+        (activeTab === "notes" || hasActivatedNotesTab);
 
     if (!application) {
         return null;
@@ -182,6 +202,10 @@ export default function ApplicationDetailDrawer({
     );
 
     function selectTab(tab: ApplicationDetailTab): void {
+        if (tab === "notes" && !hasActivatedNotesTab) {
+            setHasActivatedNotesTab(true);
+        }
+
         setActiveTab(tab);
         tabRefs.current[tab]?.focus();
     }
@@ -465,9 +489,14 @@ export default function ApplicationDetailDrawer({
                                     </section>
                                 </div>
                             ) : tab.id === "notes" ? (
-                                <p className="application-detail-drawer-placeholder">
-                                    Notes content will appear here.
-                                </p>
+                                shouldMountNotesPanel && applicationId !== null ? (
+                                    <ApplicationNotesPanel
+                                        key={applicationId}
+                                        token={token}
+                                        applicationId={applicationId}
+                                        onCountChange={setLoadedNotesCount}
+                                    />
+                                ) : null
                             ) : (
                                 <p className="application-detail-drawer-placeholder">
                                     Interviews content will appear here.

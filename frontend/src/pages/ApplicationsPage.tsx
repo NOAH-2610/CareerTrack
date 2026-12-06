@@ -827,6 +827,7 @@ export default function ApplicationsPage() {
                 onClose={handleDrawerClose}
                 onEdit={handleEditApplication}
                 onDelete={handleDeleteApplication}
+                token={token}
             />
 
             <DeleteApplicationDialog
