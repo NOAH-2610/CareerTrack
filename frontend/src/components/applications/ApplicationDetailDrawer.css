@@ -1,15 +1,17 @@
 .application-detail-drawer {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
-    gap: 24px;
+    min-height: 0;
 }
 
 .application-detail-drawer-header {
     display: flex;
+    flex: 0 0 auto;
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 22px;
+    padding: 12px 28px 22px;
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -46,6 +48,103 @@
 
 .application-detail-drawer-badge {
     flex: 0 0 auto;
+}
+
+.application-detail-drawer-tabs {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0 28px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.application-detail-drawer-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 8px;
+    color: var(--color-muted);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.application-detail-drawer-tab:hover:not([aria-selected="true"]) {
+    color: var(--color-text);
+    background: #f8fafc;
+}
+
+.application-detail-drawer-tab[aria-selected="true"] {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+}
+
+.application-detail-drawer-tab:focus-visible {
+    border-radius: 6px 6px 0 0;
+    outline: 3px solid #9bb5ff;
+    outline-offset: -2px;
+}
+
+.application-detail-drawer-tab-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.application-detail-drawer-tab-count {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    max-width: 34px;
+    height: 20px;
+    padding: 0 5px;
+    color: var(--color-primary);
+    background: #e8edff;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.application-detail-drawer-panels {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 24px 28px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.application-detail-drawer-tabpanel {
+    min-width: 0;
+}
+
+.application-detail-drawer-tabpanel[hidden] {
+    display: none;
+}
+
+.application-detail-drawer-tabpanel:focus-visible {
+    border-radius: 6px;
+    outline: 3px solid #9bb5ff;
+    outline-offset: 2px;
+}
+
+.application-detail-drawer-placeholder {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
 }
 
 .application-detail-drawer-body {
@@ -136,9 +235,11 @@
 
 .application-detail-drawer-actions {
     display: flex;
+    flex: 0 0 auto;
     justify-content: flex-end;
     gap: 12px;
-    padding-top: 20px;
+    padding: 20px 28px calc(20px + env(safe-area-inset-bottom, 0px));
+    background: var(--color-surface);
     border-top: 1px solid var(--color-border);
 }
 
@@ -196,6 +297,25 @@
     .application-detail-drawer-header {
         flex-direction: column;
         gap: 12px;
+        padding: 8px 20px 22px;
+    }
+
+    .application-detail-drawer-tabs {
+        padding: 0 20px;
+    }
+
+    .application-detail-drawer-tab {
+        gap: 4px;
+        padding: 8px 5px;
+        font-size: 0.82rem;
+    }
+
+    .application-detail-drawer-panels {
+        padding: 20px 20px 20px;
+    }
+
+    .application-detail-drawer-actions {
+        padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
     }
 
     .application-detail-drawer-item {
@@ -207,10 +327,27 @@
 @media (max-width: 480px) {
     .application-detail-drawer-actions {
         flex-direction: column-reverse;
+        padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px));
     }
 
     .application-detail-drawer-button {
         width: 100%;
+    }
+}
+
+@media (max-width: 400px) {
+    .application-detail-drawer-tab {
+        gap: 3px;
+        padding: 8px 3px;
+        font-size: 0.78rem;
+    }
+
+    .application-detail-drawer-tab-count {
+        min-width: 18px;
+        max-width: 28px;
+        height: 18px;
+        padding: 0 4px;
+        font-size: 0.68rem;
     }
 }
 

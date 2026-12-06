@@ -110,6 +110,15 @@
     box-shadow: none;
 }
 
+/* The drawer owns its internal spacing and scroll region. */
+.application-overlay-panel-drawer > .application-overlay-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
 @keyframes application-overlay-backdrop-in {
     from {
         opacity: 0;
@@ -168,6 +177,10 @@
 
     .application-overlay-panel-form .application-overlay-content {
         padding: 20px;
+    }
+
+    .application-overlay-panel-drawer > .application-overlay-content {
+        padding: 0;
     }
 }
 

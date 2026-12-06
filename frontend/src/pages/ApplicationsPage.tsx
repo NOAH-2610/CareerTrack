@@ -821,10 +821,7 @@ export default function ApplicationsPage() {
             )}
 
             <ApplicationDetailDrawer
-                isOpen={
-                    selectedApplication !== null &&
-                    deletionApplication === null
-                }
+                isOpen={selectedApplication !== null}
                 application={selectedApplication}
                 company={selectedCompany}
                 onClose={handleDrawerClose}

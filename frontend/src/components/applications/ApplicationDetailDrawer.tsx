@@ -1,4 +1,9 @@
-import { useId } from "react";
+import {
+    useId,
+    useRef,
+    useState,
+    type KeyboardEvent,
+} from "react";
 
 import type { Application, Company } from "../../types";
 import ApplicationOverlay from "./ApplicationOverlay";
@@ -11,6 +16,42 @@ import {
 import "./ApplicationDetailDrawer.css";
 
 const EMPTY_VALUE = "—";
+
+type ApplicationDetailTab = "details" | "notes" | "interviews";
+
+const DETAIL_TABS: ReadonlyArray<{
+    id: ApplicationDetailTab;
+    label: string;
+}> = [
+    { id: "details", label: "Details" },
+    { id: "notes", label: "Notes" },
+    { id: "interviews", label: "Interviews" },
+];
+
+interface CountBadge {
+    display: string;
+    label: string;
+}
+
+function getCountBadge(
+    count: number | null | undefined,
+    singularNoun: string,
+    pluralNoun: string,
+): CountBadge | null {
+    if (
+        typeof count !== "number" ||
+        !Number.isFinite(count) ||
+        !Number.isInteger(count) ||
+        count < 0
+    ) {
+        return null;
+    }
+
+    return {
+        display: count > 99 ? "99+" : String(count),
+        label: `${count} ${count === 1 ? singularNoun : pluralNoun}`,
+    };
+}
 
 function getSafeJobUrl(value: string | null | undefined): string | null {
     const trimmed = value?.trim();
@@ -39,6 +80,8 @@ export interface ApplicationDetailDrawerProps {
     onClose: () => void;
     onEdit: (application: Application) => void;
     onDelete: (application: Application) => void;
+    notesCount?: number | null;
+    interviewsCount?: number | null;
 }
 
 function EditIcon() {
@@ -87,8 +130,31 @@ export default function ApplicationDetailDrawer({
     onClose,
     onEdit,
     onDelete,
+    notesCount = null,
+    interviewsCount = null,
 }: ApplicationDetailDrawerProps) {
     const sectionId = useId();
+    const tabsId = useId();
+    const [activeTab, setActiveTab] =
+        useState<ApplicationDetailTab>("details");
+    const tabRefs = useRef<
+        Record<ApplicationDetailTab, HTMLButtonElement | null>
+    >({
+        details: null,
+        notes: null,
+        interviews: null,
+    });
+    const applicationId = application?.id ?? null;
+    const activeDrawerKey =
+        isOpen && applicationId !== null ? applicationId : null;
+    const lastActiveDrawerKeyRef = useRef<number | null>(activeDrawerKey);
+
+    if (lastActiveDrawerKeyRef.current !== activeDrawerKey) {
+        lastActiveDrawerKeyRef.current = activeDrawerKey;
+        if (activeTab !== "details") {
+            setActiveTab("details");
+        }
+    }
 
     if (!application) {
         return null;
@@ -102,6 +168,75 @@ export default function ApplicationDetailDrawer({
     const companyLocation = company?.location?.trim() || EMPTY_VALUE;
     const jobLocation = application.location?.trim() || EMPTY_VALUE;
     const jobUrl = getSafeJobUrl(application.jobUrl);
+
+    const tabDefinitions = DETAIL_TABS.map((tab) => ({
+        ...tab,
+        tabId: `${tabsId}-${tab.id}-tab`,
+        panelId: `${tabsId}-${tab.id}-panel`,
+    }));
+    const notesBadge = getCountBadge(notesCount, "note", "notes");
+    const interviewsBadge = getCountBadge(
+        interviewsCount,
+        "interview",
+        "interviews",
+    );
+
+    function selectTab(tab: ApplicationDetailTab): void {
+        setActiveTab(tab);
+        tabRefs.current[tab]?.focus();
+    }
+
+    function handleTabKeyDown(
+        event: KeyboardEvent<HTMLDivElement>,
+    ): void {
+        if (
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey ||
+            event.shiftKey
+        ) {
+            return;
+        }
+
+        const currentIndex = DETAIL_TABS.findIndex(
+            (tab) => tab.id === activeTab,
+        );
+
+        let nextTab: ApplicationDetailTab;
+
+        if (event.key === "ArrowRight") {
+            nextTab =
+                DETAIL_TABS[(currentIndex + 1) % DETAIL_TABS.length]?.id ??
+                "details";
+        } else if (event.key === "ArrowLeft") {
+            nextTab =
+                DETAIL_TABS[
+                    (currentIndex - 1 + DETAIL_TABS.length) %
+                        DETAIL_TABS.length
+                ]?.id ?? "details";
+        } else if (event.key === "Home") {
+            nextTab = "details";
+        } else if (event.key === "End") {
+            nextTab = "interviews";
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        selectTab(nextTab);
+    }
+
+    function getTabBadge(tab: ApplicationDetailTab): CountBadge | null {
+        if (tab === "notes") {
+            return notesBadge;
+        }
+
+        if (tab === "interviews") {
+            return interviewsBadge;
+        }
+
+        return null;
+    }
 
     return (
         <ApplicationOverlay
@@ -129,145 +264,217 @@ export default function ApplicationDetailDrawer({
                     </div>
                 </header>
 
-                <div className="application-detail-drawer-body">
-                    <section
-                        className="application-detail-drawer-section"
-                        aria-labelledby={`${sectionId}-job`}
-                    >
-                        <h3
-                            id={`${sectionId}-job`}
-                            className="application-detail-drawer-section-title"
+                <div
+                    className="application-detail-drawer-tabs"
+                    role="tablist"
+                    aria-label="Application detail sections"
+                    onKeyDown={handleTabKeyDown}
+                >
+                    {tabDefinitions.map((tab) => {
+                        const badge = getTabBadge(tab.id);
+
+                        return (
+                            <button
+                                key={tab.id}
+                                ref={(element) => {
+                                    tabRefs.current[tab.id] = element;
+                                }}
+                                type="button"
+                                id={tab.tabId}
+                                className="application-detail-drawer-tab"
+                                role="tab"
+                                aria-selected={activeTab === tab.id}
+                                aria-controls={tab.panelId}
+                                aria-label={
+                                    badge
+                                        ? `${tab.label}, ${badge.label}`
+                                        : tab.label
+                                }
+                                tabIndex={activeTab === tab.id ? 0 : -1}
+                                onClick={() => selectTab(tab.id)}
+                            >
+                                <span className="application-detail-drawer-tab-label">
+                                    {tab.label}
+                                </span>
+                                {badge && (
+                                    <span
+                                        className="application-detail-drawer-tab-count"
+                                        aria-hidden="true"
+                                    >
+                                        {badge.display}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div
+                    className="application-detail-drawer-panels"
+                    tabIndex={0}
+                >
+                    {tabDefinitions.map((tab) => (
+                        <section
+                            key={tab.id}
+                            id={tab.panelId}
+                            className="application-detail-drawer-tabpanel"
+                            role="tabpanel"
+                            aria-labelledby={tab.tabId}
+                            hidden={activeTab !== tab.id}
+                            tabIndex={-1}
                         >
-                            Job information
-                        </h3>
-
-                        <dl className="application-detail-drawer-list">
-                            <div className="application-detail-drawer-item">
-                                <dt>Job type</dt>
-                                <dd>{getJobTypeLabel(application.jobType)}</dd>
-                            </div>
-
-                            <div className="application-detail-drawer-item">
-                                <dt>Job location</dt>
-                                <dd>{jobLocation}</dd>
-                            </div>
-
-                            <div className="application-detail-drawer-item">
-                                <dt>Job posting</dt>
-                                <dd>
-                                    {jobUrl ? (
-                                        <a
-                                            className="application-detail-drawer-link"
-                                            href={jobUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            title={jobUrl}
-                                            aria-label={`View job posting for ${position} at ${companyName} (opens in new tab)`}
+                            {tab.id === "details" ? (
+                                <div className="application-detail-drawer-body">
+                                    <section
+                                        className="application-detail-drawer-section"
+                                        aria-labelledby={`${sectionId}-job`}
+                                    >
+                                        <h3
+                                            id={`${sectionId}-job`}
+                                            className="application-detail-drawer-section-title"
                                         >
-                                            {jobUrl}
-                                            <span
-                                                className="application-detail-drawer-link-icon"
-                                                aria-hidden="true"
-                                            >
-                                                ↗
-                                            </span>
-                                        </a>
-                                    ) : (
-                                        EMPTY_VALUE
-                                    )}
-                                </dd>
-                            </div>
-                        </dl>
-                    </section>
+                                            Job information
+                                        </h3>
 
-                    <section
-                        className="application-detail-drawer-section"
-                        aria-labelledby={`${sectionId}-company`}
-                    >
-                        <h3
-                            id={`${sectionId}-company`}
-                            className="application-detail-drawer-section-title"
-                        >
-                            Company information
-                        </h3>
+                                        <dl className="application-detail-drawer-list">
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Job type</dt>
+                                                <dd>{getJobTypeLabel(application.jobType)}</dd>
+                                            </div>
 
-                        <dl className="application-detail-drawer-list">
-                            <div className="application-detail-drawer-item">
-                                <dt>Company name</dt>
-                                <dd>{companyName}</dd>
-                            </div>
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Job location</dt>
+                                                <dd>{jobLocation}</dd>
+                                            </div>
 
-                            <div className="application-detail-drawer-item">
-                                <dt>Company location</dt>
-                                <dd>{companyLocation}</dd>
-                            </div>
-                        </dl>
-                    </section>
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Job posting</dt>
+                                                <dd>
+                                                    {jobUrl ? (
+                                                        <a
+                                                            className="application-detail-drawer-link"
+                                                            href={jobUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            title={jobUrl}
+                                                            aria-label={`View job posting for ${position} at ${companyName} (opens in new tab)`}
+                                                        >
+                                                            {jobUrl}
+                                                            <span
+                                                                className="application-detail-drawer-link-icon"
+                                                                aria-hidden="true"
+                                                            >
+                                                                ↗
+                                                            </span>
+                                                        </a>
+                                                    ) : (
+                                                        EMPTY_VALUE
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </section>
 
-                    <section
-                        className="application-detail-drawer-section"
-                        aria-labelledby={`${sectionId}-compensation`}
-                    >
-                        <h3
-                            id={`${sectionId}-compensation`}
-                            className="application-detail-drawer-section-title"
-                        >
-                            Compensation
-                        </h3>
+                                    <section
+                                        className="application-detail-drawer-section"
+                                        aria-labelledby={`${sectionId}-company`}
+                                    >
+                                        <h3
+                                            id={`${sectionId}-company`}
+                                            className="application-detail-drawer-section-title"
+                                        >
+                                            Company information
+                                        </h3>
 
-                        <dl className="application-detail-drawer-list">
-                            <div className="application-detail-drawer-item">
-                                <dt>Salary range</dt>
-                                <dd className="application-detail-drawer-compensation">
-                                    {formatCompensation(
-                                        application.salaryMin,
-                                        application.salaryMax,
-                                    )}
-                                </dd>
-                            </div>
-                        </dl>
-                    </section>
+                                        <dl className="application-detail-drawer-list">
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Company name</dt>
+                                                <dd>{companyName}</dd>
+                                            </div>
 
-                    <section
-                        className="application-detail-drawer-section"
-                        aria-labelledby={`${sectionId}-timeline`}
-                    >
-                        <h3
-                            id={`${sectionId}-timeline`}
-                            className="application-detail-drawer-section-title"
-                        >
-                            Timeline
-                        </h3>
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Company location</dt>
+                                                <dd>{companyLocation}</dd>
+                                            </div>
+                                        </dl>
+                                    </section>
 
-                        <dl className="application-detail-drawer-list">
-                            <div className="application-detail-drawer-item">
-                                <dt>Applied</dt>
-                                <dd>
-                                    {formatApplicationDate(
-                                        application.appliedAt,
-                                    )}
-                                </dd>
-                            </div>
+                                    <section
+                                        className="application-detail-drawer-section"
+                                        aria-labelledby={`${sectionId}-compensation`}
+                                    >
+                                        <h3
+                                            id={`${sectionId}-compensation`}
+                                            className="application-detail-drawer-section-title"
+                                        >
+                                            Compensation
+                                        </h3>
 
-                            <div className="application-detail-drawer-item">
-                                <dt>Created</dt>
-                                <dd>
-                                    {formatApplicationDate(
-                                        application.createdAt,
-                                    )}
-                                </dd>
-                            </div>
+                                        <dl className="application-detail-drawer-list">
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Salary range</dt>
+                                                <dd className="application-detail-drawer-compensation">
+                                                    {formatCompensation(
+                                                        application.salaryMin,
+                                                        application.salaryMax,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </section>
 
-                            <div className="application-detail-drawer-item">
-                                <dt>Last updated</dt>
-                                <dd>
-                                    {formatApplicationDate(
-                                        application.updatedAt,
-                                    )}
-                                </dd>
-                            </div>
-                        </dl>
-                    </section>
+                                    <section
+                                        className="application-detail-drawer-section"
+                                        aria-labelledby={`${sectionId}-timeline`}
+                                    >
+                                        <h3
+                                            id={`${sectionId}-timeline`}
+                                            className="application-detail-drawer-section-title"
+                                        >
+                                            Timeline
+                                        </h3>
+
+                                        <dl className="application-detail-drawer-list">
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Applied</dt>
+                                                <dd>
+                                                    {formatApplicationDate(
+                                                        application.appliedAt,
+                                                    )}
+                                                </dd>
+                                            </div>
+
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Created</dt>
+                                                <dd>
+                                                    {formatApplicationDate(
+                                                        application.createdAt,
+                                                    )}
+                                                </dd>
+                                            </div>
+
+                                            <div className="application-detail-drawer-item">
+                                                <dt>Last updated</dt>
+                                                <dd>
+                                                    {formatApplicationDate(
+                                                        application.updatedAt,
+                                                    )}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </section>
+                                </div>
+                            ) : tab.id === "notes" ? (
+                                <p className="application-detail-drawer-placeholder">
+                                    Notes content will appear here.
+                                </p>
+                            ) : (
+                                <p className="application-detail-drawer-placeholder">
+                                    Interviews content will appear here.
+                                </p>
+                            )}
+                        </section>
+                    ))}
                 </div>
 
                 <footer className="application-detail-drawer-actions">
