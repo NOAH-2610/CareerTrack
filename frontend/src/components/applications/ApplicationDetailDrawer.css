@@ -126,6 +126,10 @@
     -webkit-overflow-scrolling: touch;
 }
 
+.application-detail-drawer-panels:has(.application-detail-drawer-tabpanel-notes:not([hidden])) {
+    background: #f4f7fb;
+}
+
 .application-detail-drawer-tabpanel {
     min-width: 0;
 }

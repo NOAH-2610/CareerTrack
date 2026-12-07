@@ -147,7 +147,6 @@ export default function ApplicationDetailDrawer({
         notes: null,
         interviews: null,
     });
-    const [hasActivatedNotesTab, setHasActivatedNotesTab] = useState(false);
     const [loadedNotesCount, setLoadedNotesCount] = useState<number | null>(
         null,
     );
@@ -161,9 +160,6 @@ export default function ApplicationDetailDrawer({
         if (activeTab !== "details") {
             setActiveTab("details");
         }
-        if (hasActivatedNotesTab) {
-            setHasActivatedNotesTab(false);
-        }
         if (loadedNotesCount !== null) {
             setLoadedNotesCount(null);
         }
@@ -171,10 +167,8 @@ export default function ApplicationDetailDrawer({
 
     const notesCount =
         typeof notesCountProp === "number" ? notesCountProp : loadedNotesCount;
-    const shouldMountNotesPanel =
-        activeDrawerKey !== null &&
-        applicationId !== null &&
-        (activeTab === "notes" || hasActivatedNotesTab);
+    // Mount while drawer is open so notes/count load eagerly; the tabpanel remains hidden when inactive.
+    const shouldMountNotesPanel = activeDrawerKey !== null && applicationId !== null;
 
     if (!application) {
         return null;
@@ -202,10 +196,6 @@ export default function ApplicationDetailDrawer({
     );
 
     function selectTab(tab: ApplicationDetailTab): void {
-        if (tab === "notes" && !hasActivatedNotesTab) {
-            setHasActivatedNotesTab(true);
-        }
-
         setActiveTab(tab);
         tabRefs.current[tab]?.focus();
     }
@@ -341,7 +331,7 @@ export default function ApplicationDetailDrawer({
                         <section
                             key={tab.id}
                             id={tab.panelId}
-                            className="application-detail-drawer-tabpanel"
+                            className={`application-detail-drawer-tabpanel application-detail-drawer-tabpanel-${tab.id}`}
                             role="tabpanel"
                             aria-labelledby={tab.tabId}
                             hidden={activeTab !== tab.id}
