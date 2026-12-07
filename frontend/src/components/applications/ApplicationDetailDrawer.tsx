@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import type { Application, Company } from "../../types";
+import ApplicationInterviewsPanel from "./ApplicationInterviewsPanel";
 import ApplicationNotesPanel from "./ApplicationNotesPanel";
 import ApplicationOverlay from "./ApplicationOverlay";
 import ApplicationStatusBadge from "./ApplicationStatusBadge";
@@ -134,7 +135,7 @@ export default function ApplicationDetailDrawer({
     onDelete,
     token = null,
     notesCount: notesCountProp = null,
-    interviewsCount = null,
+    interviewsCount: interviewsCountProp = null,
 }: ApplicationDetailDrawerProps) {
     const sectionId = useId();
     const tabsId = useId();
@@ -150,6 +151,9 @@ export default function ApplicationDetailDrawer({
     const [loadedNotesCount, setLoadedNotesCount] = useState<number | null>(
         null,
     );
+    const [loadedInterviewsCount, setLoadedInterviewsCount] = useState<
+        number | null
+    >(null);
     const applicationId = application?.id ?? null;
     const activeDrawerKey =
         isOpen && applicationId !== null ? applicationId : null;
@@ -163,12 +167,21 @@ export default function ApplicationDetailDrawer({
         if (loadedNotesCount !== null) {
             setLoadedNotesCount(null);
         }
+        if (loadedInterviewsCount !== null) {
+            setLoadedInterviewsCount(null);
+        }
     }
 
     const notesCount =
         typeof notesCountProp === "number" ? notesCountProp : loadedNotesCount;
-    // Mount while drawer is open so notes/count load eagerly; the tabpanel remains hidden when inactive.
+    const interviewsCount =
+        typeof interviewsCountProp === "number"
+            ? interviewsCountProp
+            : loadedInterviewsCount;
+    // Mount while drawer is open so notes/interviews counts load eagerly; tabpanels remain hidden when inactive.
     const shouldMountNotesPanel = activeDrawerKey !== null && applicationId !== null;
+    const shouldMountInterviewsPanel =
+        activeDrawerKey !== null && applicationId !== null;
 
     if (!application) {
         return null;
@@ -479,7 +492,7 @@ export default function ApplicationDetailDrawer({
                                     </section>
                                 </div>
                             ) : tab.id === "notes" ? (
-                                shouldMountNotesPanel && applicationId !== null ? (
+                                shouldMountNotesPanel ? (
                                     <ApplicationNotesPanel
                                         key={applicationId}
                                         token={token}
@@ -487,6 +500,13 @@ export default function ApplicationDetailDrawer({
                                         onCountChange={setLoadedNotesCount}
                                     />
                                 ) : null
+                            ) : shouldMountInterviewsPanel ? (
+                                <ApplicationInterviewsPanel
+                                    key={applicationId}
+                                    token={token}
+                                    applicationId={applicationId}
+                                    onCountChange={setLoadedInterviewsCount}
+                                />
                             ) : (
                                 <p className="application-detail-drawer-placeholder">
                                     Interviews content will appear here.

@@ -126,7 +126,8 @@
     -webkit-overflow-scrolling: touch;
 }
 
-.application-detail-drawer-panels:has(.application-detail-drawer-tabpanel-notes:not([hidden])) {
+.application-detail-drawer-panels:has(.application-detail-drawer-tabpanel-notes:not([hidden])),
+.application-detail-drawer-panels:has(.application-detail-drawer-tabpanel-interviews:not([hidden])) {
     background: #f4f7fb;
 }
 
