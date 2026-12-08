@@ -89,6 +89,7 @@ export default function ApplicationNotesPanel({
     const [deleteCandidate, setDeleteCandidate] = useState<Note | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [deletingNoteId, setDeletingNoteId] = useState<number | null>(null);
+    const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [pendingDeleteFocusTarget, setPendingDeleteFocusTarget] = useState<
         number | "composer" | null
     >(null);
@@ -240,6 +241,7 @@ export default function ApplicationNotesPanel({
         const normalizedContent = draftContent.trim();
         setIsCreating(true);
         setCreateError(null);
+        setSuccessMessage(null);
 
         try {
             const response = await createNote(token, applicationId, {
@@ -257,6 +259,7 @@ export default function ApplicationNotesPanel({
             onCountChange(nextNotes.length);
             setDraftContent("");
             setCreateError(null);
+            setSuccessMessage("Note added.");
             window.requestAnimationFrame(() => {
                 if (isMountedRef.current) {
                     composerTextareaRef.current?.focus();
@@ -293,6 +296,7 @@ export default function ApplicationNotesPanel({
             return;
         }
 
+        setSuccessMessage(null);
         setEditError(null);
         setEditingNoteId(note.id);
         setEditDraftContent(note.content);
@@ -333,6 +337,7 @@ export default function ApplicationNotesPanel({
         const normalizedContent = editDraftRef.current.trim();
         setSavingNoteId(noteId);
         setEditError(null);
+        setSuccessMessage(null);
 
         try {
             const response = await updateNote(token, applicationId, noteId, {
@@ -352,6 +357,7 @@ export default function ApplicationNotesPanel({
             setEditingNoteId(null);
             setEditDraftContent("");
             setEditError(null);
+            setSuccessMessage("Note updated.");
             window.requestAnimationFrame(() => {
                 if (isMountedRef.current) {
                     editButtonRefs.current[noteId]?.focus();
@@ -388,6 +394,7 @@ export default function ApplicationNotesPanel({
             return;
         }
 
+        setSuccessMessage(null);
         setDeleteCandidate(note);
         setDeleteError(null);
     }
@@ -423,6 +430,7 @@ export default function ApplicationNotesPanel({
         mutationLockRef.current = true;
         setDeletingNoteId(noteId);
         setDeleteError(null);
+        setSuccessMessage(null);
 
         try {
             await deleteNote(token, applicationId, noteId);
@@ -445,6 +453,7 @@ export default function ApplicationNotesPanel({
             setPendingDeleteFocusTarget(fallbackFocusTarget);
             setDeleteCandidate(null);
             setDeleteError(null);
+            setSuccessMessage("Note deleted.");
         } catch (err) {
             if (!isMountedRef.current) {
                 return;
@@ -546,6 +555,10 @@ export default function ApplicationNotesPanel({
                         </button>
                     </div>
                 </div>
+
+                <p className="application-notes-status-message" role="status" aria-live="polite">
+                    {isCreating ? "Saving note..." : (successMessage ?? "")}
+                </p>
 
                 {createError && (
                     <p
@@ -666,6 +679,9 @@ export default function ApplicationNotesPanel({
                                                     </button>
                                                 </div>
                                             </div>
+                                            <p className="application-notes-status-message" role="status" aria-live="polite">
+                                                {isSaving ? "Saving changes..." : ""}
+                                            </p>
                                             {editError && (
                                                 <p
                                                     id={editErrorId}

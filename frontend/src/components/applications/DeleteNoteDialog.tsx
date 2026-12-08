@@ -82,7 +82,7 @@ export default function DeleteNoteDialog({
                     role="status"
                     aria-live="polite"
                 >
-                    {isDeleting ? "Deleting note…" : ""}
+                    {isDeleting ? "Deleting note..." : ""}
                 </p>
 
                 <footer className="application-delete-note-dialog-actions">

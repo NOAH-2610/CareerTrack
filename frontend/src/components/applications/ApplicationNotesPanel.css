@@ -151,6 +151,15 @@
     line-height: 1.45;
 }
 
+.application-notes-status-message {
+    min-height: 1.2em;
+    margin: 10px 0 0;
+    color: #166534;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
 .application-notes-panel-status {
     margin: 0;
     padding: 16px 18px;

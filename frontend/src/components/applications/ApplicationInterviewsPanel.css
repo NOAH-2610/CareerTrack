@@ -103,11 +103,64 @@
     border-color: #9fb4eb;
 }
 
-.application-interviews-empty {
-    padding: 24px 20px;
+.application-interviews-button-danger {
     background: #ffffff;
-    border: 1px dashed #cfd9e8;
+    border-color: #f2c8c4;
+    color: #b42318;
+}
+
+.application-interviews-button-danger:hover:not(:disabled) {
+    background: #fff7f7;
+    border-color: #e8a9a3;
+}
+
+.application-interviews-card-editing {
+    border-color: #bfd2ff;
+    box-shadow: 0 0 0 3px rgba(49, 87, 213, 0.06);
+}
+
+.application-interviews-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex-wrap: wrap;
+}
+
+.application-interviews-card-action {
+    margin-top: 0;
+    flex: 0 0 auto;
+}
+
+.application-interviews-edit-form {
+    margin-top: 0;
+}
+
+
+.application-interviews-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: 12px;
+}
+
+.application-interviews-empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 14px;
+    color: #64748b;
+    background: #ffffff;
+    border: 1px solid #dbe3ef;
+    border-radius: 999px;
+    box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04);
 }
 
 .application-interviews-empty-title {
@@ -119,6 +172,7 @@
 }
 
 .application-interviews-empty-copy {
+    max-width: 280px;
     margin: 6px 0 0;
     color: #64748b;
     font-size: 0.88rem;
@@ -262,7 +316,7 @@
 
 @media (max-width: 480px) {
     .application-interviews-empty {
-        padding: 20px 16px;
+        padding: 32px 12px;
     }
 
     .application-interviews-card {
@@ -271,5 +325,297 @@
 
     .application-interviews-button-secondary {
         width: 100%;
+    }
+
+    .application-interviews-composer-heading {
+        gap: 12px;
+    }
+}
+
+.application-interviews-composer {
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid #dbe3ef;
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(23, 32, 51, 0.04);
+}
+
+.application-interviews-composer-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.application-interviews-composer-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+}
+
+.application-interviews-composer-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    color: #3157d5;
+    background: #eef3ff;
+    border: 1px solid #dbe7ff;
+    border-radius: 10px;
+}
+
+.application-interviews-composer-copy {
+    min-width: 0;
+}
+
+.application-interviews-composer-title {
+    margin: 0;
+    color: #172033;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.application-interviews-composer-hint {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 0.84rem;
+    line-height: 1.55;
+}
+
+.application-interviews-add-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.application-interviews-add-button-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+}
+
+.application-interviews-status-success {
+    margin-top: 14px;
+    color: #166534;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.application-interviews-form {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.application-interviews-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.application-interviews-field {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.application-interviews-label {
+    color: #172033;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.application-interviews-required {
+    color: #b42318;
+}
+
+.application-interviews-optional {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.application-interviews-input,
+.application-interviews-textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    color: #172033;
+    background: #fcfdff;
+    border: 1px solid #cfd9e8;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease,
+        background-color 150ms ease;
+}
+
+.application-interviews-input {
+    min-height: 44px;
+}
+
+.application-interviews-textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.application-interviews-input:hover:not(:disabled),
+.application-interviews-textarea:hover:not(:disabled) {
+    border-color: #9fb4eb;
+}
+
+.application-interviews-input:focus-visible,
+.application-interviews-textarea:focus-visible {
+    border-color: #3157d5;
+    outline: 3px solid #d7e3ff;
+    outline-offset: 1px;
+}
+
+.application-interviews-input[aria-invalid="true"],
+.application-interviews-textarea[aria-invalid="true"] {
+    border-color: #d92d20;
+    background: #fffafa;
+}
+
+.application-interviews-input:disabled,
+.application-interviews-textarea:disabled {
+    color: #667085;
+    background: #f8fafc;
+    cursor: not-allowed;
+}
+
+.application-interviews-field-hint {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+.application-interviews-field-error {
+    margin: 0;
+    color: #b42318;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.application-interviews-form-footer {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 2px;
+}
+
+.application-interviews-counter {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+
+.application-interviews-counter-error {
+    color: #b42318;
+    font-weight: 600;
+}
+
+.application-interviews-form-actions {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.application-interviews-form-status {
+    min-height: 1.2em;
+    margin: 0;
+    color: #64748b;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.application-interviews-form-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.application-interviews-form-buttons .application-interviews-button-secondary {
+    margin-top: 0;
+}
+
+.application-interviews-button-primary {
+    color: #ffffff;
+    background: #3157d5;
+    border-color: #3157d5;
+}
+
+.application-interviews-button-primary:hover:not(:disabled) {
+    background: #2646b3;
+    border-color: #2646b3;
+}
+
+@media (max-width: 720px) {
+    .application-interviews-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .application-interviews-composer-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .application-interviews-card-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .application-interviews-card-actions {
+        margin-left: 0;
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .application-interviews-card-action {
+        width: 100%;
+    }
+
+    .application-interviews-add-button {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .application-interviews-form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .application-interviews-form-buttons {
+        width: 100%;
+        margin-left: 0;
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .application-interviews-form-buttons .application-interviews-button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .application-interviews-composer {
+        padding: 16px;
     }
 }
