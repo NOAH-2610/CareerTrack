@@ -5,7 +5,12 @@ import {
 } from "react";
 
 import { useAuth } from "../auth/authContext";
-import { deleteApplication, getApplications } from "../api/applications";
+import {
+    deleteApplication,
+    getApplicationDeletionRestriction,
+    getApplications,
+    type ApplicationDeletionRestriction,
+} from "../api/applications";
 import { ApiError } from "../api/client";
 import { getCompanies } from "../api/companies";
 import type {
@@ -140,6 +145,8 @@ export default function ApplicationsPage() {
     >(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [deletionError, setDeletionError] = useState<string | null>(null);
+    const [deletionRestriction, setDeletionRestriction] =
+        useState<ApplicationDeletionRestriction | null>(null);
 
     const deletionInFlightRef = useRef(false);
     const isMountedRef = useRef(true);
@@ -565,6 +572,7 @@ export default function ApplicationsPage() {
                 ? document.activeElement
                 : null;
         setDeletionError(null);
+        setDeletionRestriction(null);
         setDeletionApplicationId(application.id);
     }
 
@@ -576,6 +584,7 @@ export default function ApplicationsPage() {
         deletionFocusOriginRef.current = null;
         setDeletionApplicationId(null);
         setDeletionError(null);
+        setDeletionRestriction(null);
     }
 
     async function handleDeleteConfirm(
@@ -599,6 +608,7 @@ export default function ApplicationsPage() {
         deletionInFlightRef.current = true;
         setIsDeleting(true);
         setDeletionError(null);
+        setDeletionRestriction(null);
 
         try {
             await deleteApplication(token, application.id);
@@ -616,6 +626,7 @@ export default function ApplicationsPage() {
                 currentId === application.id ? null : currentId,
             );
             setDeletionApplicationId(null);
+            setDeletionRestriction(null);
             setRefreshKey((current) => current + 1);
         } catch (err) {
             if (!isMountedRef.current) {
@@ -627,6 +638,15 @@ export default function ApplicationsPage() {
                 return;
             }
 
+            const restriction = getApplicationDeletionRestriction(err);
+
+            if (restriction) {
+                setDeletionRestriction(restriction);
+                setDeletionError(null);
+                return;
+            }
+
+            setDeletionRestriction(null);
             setDeletionError(
                 err instanceof ApiError
                     ? `Could not delete application. ${err.message}`
@@ -840,6 +860,7 @@ export default function ApplicationsPage() {
                 }}
                 isDeleting={isDeleting}
                 error={deletionError}
+                restriction={deletionRestriction}
             />
         </AppLayout>
     );

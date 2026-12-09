@@ -8,11 +8,13 @@ if (!API_BASE_URL) {
 
 export class ApiError extends Error {
     public readonly status: number;
+    public readonly data: unknown;
 
-    constructor(message: string, status: number) {
+    constructor(message: string, status: number, data?: unknown) {
         super(message);
         this.name = "ApiError";
         this.status = status;
+        this.data = data;
     }
 }
 
@@ -81,7 +83,7 @@ export async function apiRequest<T>(
             message = responseData.message;
         }
 
-        throw new ApiError(message, response.status);
+        throw new ApiError(message, response.status, responseData);
     }
 
     return responseData as T;

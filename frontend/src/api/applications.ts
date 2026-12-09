@@ -1,4 +1,4 @@
-import { apiRequest } from "./client";
+import { ApiError, apiRequest } from "./client";
 import type {
     Application,
     ApplicationStatus,
@@ -29,6 +29,48 @@ export interface ApplicationListResponse {
 export interface ApplicationResponse {
     message: string;
     application: Application;
+}
+
+/**
+ * Details of a blocked deletion (HTTP 409). Counts are null when the backend
+ * did not provide a valid number for that record type.
+ */
+export interface ApplicationDeletionRestriction {
+    message: string | null;
+    notesCount: number | null;
+    interviewCount: number | null;
+}
+
+function readRecordCount(value: unknown): number | null {
+    return typeof value === "number" &&
+        Number.isSafeInteger(value) &&
+        value >= 0
+        ? value
+        : null;
+}
+
+export function getApplicationDeletionRestriction(
+    error: unknown,
+): ApplicationDeletionRestriction | null {
+    if (!(error instanceof ApiError) || error.status !== 409) {
+        return null;
+    }
+
+    const data =
+        typeof error.data === "object" && error.data !== null
+            ? (error.data as Record<string, unknown>)
+            : null;
+
+    const message =
+        typeof data?.message === "string" && data.message.trim()
+            ? data.message
+            : null;
+
+    return {
+        message,
+        notesCount: readRecordCount(data?.notesCount),
+        interviewCount: readRecordCount(data?.interviewCount),
+    };
 }
 
 export function getApplications(
