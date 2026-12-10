@@ -1,12 +1,15 @@
 import {
+    useCallback,
     useEffect,
     useRef,
     useState,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useAuth } from "../auth/authContext";
 import {
     deleteApplication,
+    getApplication,
     getApplicationDeletionRestriction,
     getApplications,
     type ApplicationDeletionRestriction,
@@ -122,8 +125,21 @@ function focusDeletionTarget(
     }
 }
 
+function parseApplicationIdParam(value: string | null): number | null {
+    if (!value || !/^[1-9]\d*$/.test(value)) {
+        return null;
+    }
+
+    const applicationId = Number(value);
+
+    return Number.isSafeInteger(applicationId) && applicationId > 0
+        ? applicationId
+        : null;
+}
+
 export default function ApplicationsPage() {
     const { user, token, logout } = useAuth();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const [applications, setApplications] = useState<Application[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -140,6 +156,17 @@ export default function ApplicationsPage() {
     const [selectedApplicationId, setSelectedApplicationId] = useState<
         number | null
     >(null);
+    const [selectedApplicationOverride, setSelectedApplicationOverride] =
+        useState<Application | null>(null);
+    const setSelectedApplicationOverrideValue = useCallback(
+        (value: Application | null): void => {
+            selectedApplicationOverrideRef.current = value;
+            setSelectedApplicationOverride(value);
+        },
+        [],
+    );
+    const [requestedApplicationError, setRequestedApplicationError] =
+        useState<string | null>(null);
     const [deletionApplicationId, setDeletionApplicationId] = useState<
         number | null
     >(null);
@@ -162,6 +189,8 @@ export default function ApplicationsPage() {
     const deletionFocusAfterRefreshRef = useRef<{
         origin: HTMLElement | null;
     } | null>(null);
+    const handledApplicationQueryRef = useRef<string | null>(null);
+    const selectedApplicationOverrideRef = useRef<Application | null>(null);
 
     const [companies, setCompanies] = useState<Company[]>([]);
     const [companyError, setCompanyError] = useState<string | null>(null);
@@ -172,14 +201,17 @@ export default function ApplicationsPage() {
             ? null
             : applications.find(
                   (application) => application.id === selectedApplicationId,
-              ) ?? null;
+              ) ?? selectedApplicationOverride;
 
     const editingApplication =
         editingApplicationId === null
             ? null
             : applications.find(
                   (application) => application.id === editingApplicationId,
-              ) ?? null;
+              ) ??
+              (selectedApplicationOverride?.id === editingApplicationId
+                  ? selectedApplicationOverride
+                  : null);
 
     // A stale edit ID must not open the form or fall back to create mode.
     const isCreatingApplication =
@@ -199,7 +231,10 @@ export default function ApplicationsPage() {
             ? null
             : applications.find(
                   (application) => application.id === deletionApplicationId,
-              ) ?? null;
+              ) ??
+              (selectedApplicationOverride?.id === deletionApplicationId
+                  ? selectedApplicationOverride
+                  : null);
 
     const deletionCompany =
         deletionApplication === null
@@ -299,14 +334,39 @@ export default function ApplicationsPage() {
 
                 function applyApplications(): void {
                     setApplications(response.applications);
-                    setSelectedApplicationId((currentId) =>
-                        currentId !== null &&
-                        !response.applications.some(
+                    setSelectedApplicationId((currentId) => {
+                        if (currentId === null) {
+                            return null;
+                        }
+
+                        const isInCurrentPage = response.applications.some(
                             (application) => application.id === currentId,
-                        )
-                            ? null
-                            : currentId,
-                    );
+                        );
+
+                        if (isInCurrentPage) {
+                            return currentId;
+                        }
+
+                        const currentOverride =
+                            selectedApplicationOverrideRef.current;
+                        if (currentOverride?.id === currentId) {
+                            return currentId;
+                        }
+
+                        return null;
+                    });
+                    setSelectedApplicationOverrideValue((() => {
+                        const current = selectedApplicationOverrideRef.current;
+                        if (current === null) {
+                            return null;
+                        }
+
+                        const isInCurrentPage = response.applications.some(
+                            (application) => application.id === current.id,
+                        );
+
+                        return isInCurrentPage ? null : current;
+                    })());
 
                     const pendingFocus = formFocusAfterRefreshRef.current;
 
@@ -400,6 +460,120 @@ export default function ApplicationsPage() {
         sortOrder,
         refreshKey,
         logout,
+        setSelectedApplicationOverrideValue,
+    ]);
+
+    useEffect(() => {
+        const rawApplicationId = searchParams.get("applicationId");
+
+        if (rawApplicationId === null) {
+            handledApplicationQueryRef.current = null;
+            return;
+        }
+
+        if (handledApplicationQueryRef.current === rawApplicationId) {
+            return;
+        }
+
+        handledApplicationQueryRef.current = rawApplicationId;
+
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("applicationId");
+
+        let isActive = true;
+        let completed = false;
+
+        async function handleRequestedApplication() {
+            // Defer state updates out of the synchronous effect body.
+            await Promise.resolve();
+
+            if (!isActive) {
+                return;
+            }
+
+            const parsedApplicationId = parseApplicationIdParam(rawApplicationId);
+            if (parsedApplicationId === null) {
+                setRequestedApplicationError(
+                    "The requested application link is invalid.",
+                );
+                completed = true;
+                setSearchParams(nextParams, { replace: true });
+                return;
+            }
+
+            const existingApplication = applications.find(
+                (application) => application.id === parsedApplicationId,
+            );
+            if (existingApplication) {
+                setRequestedApplicationError(null);
+                setSelectedApplicationOverrideValue(null);
+                setSelectedApplicationId(existingApplication.id);
+                completed = true;
+                setSearchParams(nextParams, { replace: true });
+                return;
+            }
+
+            if (!token) {
+                setRequestedApplicationError(
+                    "Your session is unavailable. Please log in again.",
+                );
+                completed = true;
+                setSearchParams(nextParams, { replace: true });
+                return;
+            }
+
+            try {
+                const response = await getApplication(token, parsedApplicationId);
+
+                if (!isActive) {
+                    return;
+                }
+
+                setRequestedApplicationError(null);
+                setSelectedApplicationOverrideValue(response.application);
+                setSelectedApplicationId(response.application.id);
+            } catch (err) {
+                if (!isActive) {
+                    return;
+                }
+
+                if (err instanceof ApiError && err.status === 401) {
+                    completed = true;
+                    setSearchParams(nextParams, { replace: true });
+                    logout();
+                    return;
+                }
+
+                setRequestedApplicationError(
+                    err instanceof ApiError && err.status === 404
+                        ? "The requested application could not be found."
+                        : err instanceof ApiError
+                          ? err.message
+                          : "Unable to open the requested application.",
+                );
+            } finally {
+                if (isActive && !completed) {
+                    completed = true;
+                    setSearchParams(nextParams, { replace: true });
+                }
+            }
+        }
+
+        void handleRequestedApplication();
+
+        return () => {
+            isActive = false;
+            if (!completed && handledApplicationQueryRef.current === rawApplicationId) {
+                handledApplicationQueryRef.current = null;
+            }
+        };
+    }, [
+        applications,
+        logout,
+        searchParams,
+        setSearchParams,
+        setSelectedApplicationOverrideValue,
+        token,
     ]);
 
     useEffect(() => {
@@ -512,6 +686,13 @@ export default function ApplicationsPage() {
     }
 
     function handleFormCancel(): void {
+        if (
+            editingApplicationId !== null &&
+            selectedApplicationOverrideRef.current?.id === editingApplicationId
+        ) {
+            setSelectedApplicationOverrideValue(null);
+        }
+
         setShowForm(false);
         setEditingApplicationId(null);
     }
@@ -524,6 +705,14 @@ export default function ApplicationsPage() {
                 trigger: formTriggerRef.current,
                 applicationId: formFocusApplicationIdRef.current,
             };
+        }
+
+        if (
+            editingApplicationId !== null &&
+            selectedApplicationOverrideRef.current?.id === editingApplicationId
+        ) {
+            // The saved record will be reloaded; clear the stale fetched override.
+            setSelectedApplicationOverrideValue(null);
         }
 
         setShowForm(false);
@@ -542,12 +731,27 @@ export default function ApplicationsPage() {
         setCompanyRefreshKey((current) => current + 1);
     }
 
+    const clearApplicationQueryParam = useCallback((): void => {
+        if (!searchParams.has("applicationId")) {
+            return;
+        }
+
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("applicationId");
+        setSearchParams(nextParams, { replace: true });
+    }, [searchParams, setSearchParams]);
+
     function handleApplicationSelect(application: Application): void {
+        setRequestedApplicationError(null);
+        setSelectedApplicationOverrideValue(null);
         setSelectedApplicationId(application.id);
     }
 
     function handleDrawerClose(): void {
         setSelectedApplicationId(null);
+        setSelectedApplicationOverrideValue(null);
+        setRequestedApplicationError(null);
+        clearApplicationQueryParam();
     }
 
     function handleEditApplication(application: Application): void {
@@ -560,6 +764,15 @@ export default function ApplicationsPage() {
         setEditingApplicationId(application.id);
         setShowForm(false);
         setSelectedApplicationId(null);
+        setRequestedApplicationError(null);
+        clearApplicationQueryParam();
+        // Keep a non-list application available for the edit form when it was
+        // opened from a fetched deep-linked drawer selection.
+        if (!applications.some((item) => item.id === application.id)) {
+            setSelectedApplicationOverrideValue(application);
+        } else {
+            setSelectedApplicationOverrideValue(null);
+        }
     }
 
     function handleDeleteApplication(application: Application): void {
@@ -624,6 +837,11 @@ export default function ApplicationsPage() {
 
             setSelectedApplicationId((currentId) =>
                 currentId === application.id ? null : currentId,
+            );
+            setSelectedApplicationOverrideValue(
+                selectedApplicationOverrideRef.current?.id === application.id
+                    ? null
+                    : selectedApplicationOverrideRef.current,
             );
             setDeletionApplicationId(null);
             setDeletionRestriction(null);
@@ -747,6 +965,12 @@ export default function ApplicationsPage() {
                         onClearJobType={handleClearJobType}
                         onClearAll={handleClearAll}
                     />
+
+                    {requestedApplicationError && (
+                        <p className="applications-warning" role="alert">
+                            {requestedApplicationError}
+                        </p>
+                    )}
 
                     {companyError && !error && (
                         <>

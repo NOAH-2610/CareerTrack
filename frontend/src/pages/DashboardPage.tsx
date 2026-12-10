@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/authContext";
 import { getApplications } from "../api/applications";
+import { getInterviewCollection } from "../api/interviews";
 import { ApiError } from "../api/client";
-import type { Application } from "../types";
+import type { Application, InterviewSummary } from "../types";
 import "./DashboardPage.css";
 import AppLayout from "../components/layout/AppLayout";
 import WelcomeSection from "../components/dashboard/WelcomeSection";
 import ApplicationStats from "../components/dashboard/ApplicationStats";
+import UpcomingInterviews from "../components/dashboard/UpcomingInterviews";
 import StatusOverview from "../components/dashboard/StatusOverview";
 import RecentApplications from "../components/dashboard/RecentApplications";
 import { countApplications } from "../components/dashboard/applicationCounts";
@@ -18,6 +20,11 @@ export default function DashboardPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [refreshKey, setRefreshKey] = useState(0);
+
+    const [upcomingInterviews, setUpcomingInterviews] = useState<InterviewSummary[]>([]);
+    const [isInterviewsLoading, setIsInterviewsLoading] = useState(true);
+    const [interviewsError, setInterviewsError] = useState<string | null>(null);
+    const [interviewsRefreshKey, setInterviewsRefreshKey] = useState(0);
 
     const applicationCounts = useMemo(
         () => countApplications(applications),
@@ -70,6 +77,55 @@ export default function DashboardPage() {
         };
     }, [token, refreshKey, logout]);
 
+    useEffect(() => {
+        let isActive = true;
+
+        async function loadUpcomingInterviews() {
+            if (!token) {
+                setInterviewsError("Your session is unavailable. Please log in again.");
+                setIsInterviewsLoading(false);
+                return;
+            }
+
+            setIsInterviewsLoading(true);
+            setInterviewsError(null);
+
+            try {
+                const response = await getInterviewCollection(token, {
+                    from: new Date().toISOString(),
+                    limit: 5,
+                });
+
+                if (isActive) {
+                    setUpcomingInterviews(response.interviews);
+                }
+            } catch (err) {
+                if (isActive) {
+                    if (err instanceof ApiError && err.status === 401) {
+                        logout();
+                        return;
+                    }
+
+                    setInterviewsError(
+                        err instanceof ApiError
+                            ? err.message
+                            : "Something went wrong while loading upcoming interviews.",
+                    );
+                }
+            } finally {
+                if (isActive) {
+                    setIsInterviewsLoading(false);
+                }
+            }
+        }
+
+        void loadUpcomingInterviews();
+
+        return () => {
+            isActive = false;
+        };
+    }, [token, interviewsRefreshKey, logout]);
+
     return (
         <AppLayout user={user} onLogout={logout} mainId="dashboard-main">
             <div className="dashboard-page">
@@ -95,9 +151,18 @@ export default function DashboardPage() {
                 )}
 
                 {!isLoading && !error && (
-                    <>
-                        <ApplicationStats counts={applicationCounts} />
+                    <ApplicationStats counts={applicationCounts} />
+                )}
 
+                <UpcomingInterviews
+                    interviews={upcomingInterviews}
+                    isLoading={isInterviewsLoading}
+                    error={interviewsError}
+                    onRetry={() => setInterviewsRefreshKey((current) => current + 1)}
+                />
+
+                {!isLoading && !error && (
+                    <>
                         <StatusOverview counts={applicationCounts} />
 
                         <RecentApplications applications={applications} />
