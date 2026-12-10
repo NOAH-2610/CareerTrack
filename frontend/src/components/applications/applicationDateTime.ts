@@ -206,6 +206,17 @@ function formatUtcOffset(date: Date): string {
     return `UTC${sign}${pad2(Math.floor(absoluteOffset / 60))}:${pad2(absoluteOffset % 60)}`;
 }
 
+const interviewDateFormatter = new Intl.DateTimeFormat(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+});
+
+const interviewTimeFormatter = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+});
+
 const interviewDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
     year: "numeric",
     month: "short",
@@ -214,6 +225,44 @@ const interviewDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
     minute: "2-digit",
     timeZoneName: "short",
 });
+
+export interface InterviewDateTimeParts {
+    date: string;
+    time: string;
+    dateTime: string;
+}
+
+/**
+ * Formats an API timestamp into consistent browser-local date/time parts.
+ * Returns null for empty or invalid input.
+ */
+export function formatInterviewDateTimeParts(
+    value: string | null | undefined,
+): InterviewDateTimeParts | null {
+    const date = parseIsoTimestamp(value);
+
+    if (!date) {
+        return null;
+    }
+
+    try {
+        const dateLabel = interviewDateFormatter.format(date);
+        const timeLabel = interviewTimeFormatter.format(date);
+        const dateTimeLabel = formatInterviewDateTime(value);
+
+        if (!dateLabel || !timeLabel || !dateTimeLabel) {
+            return null;
+        }
+
+        return {
+            date: dateLabel,
+            time: timeLabel,
+            dateTime: dateTimeLabel,
+        };
+    } catch {
+        return null;
+    }
+}
 
 /** Formats an API timestamp for an Interview card in browser-local time. */
 export function formatInterviewDateTime(

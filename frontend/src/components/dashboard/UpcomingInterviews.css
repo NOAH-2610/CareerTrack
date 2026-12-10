@@ -268,10 +268,16 @@
 
 .next-interview-meeting-link,
 .upcoming-interview-meeting-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 0;
     color: var(--color-primary);
     font-weight: 600;
+    line-height: 1.4;
     text-decoration: underline;
     text-underline-offset: 2px;
+    overflow-wrap: anywhere;
 }
 
 .next-interview-footer {
@@ -423,6 +429,13 @@
     }
 }
 
+@media (max-width: 800px) {
+    .next-interview-details {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+}
+
 @media (max-width: 700px) {
     .next-interview-card,
     .upcoming-interviews-list-card,
@@ -432,11 +445,6 @@
 
     .next-interview-company {
         font-size: 24px;
-    }
-
-    .next-interview-details {
-        grid-template-columns: 1fr;
-        gap: 14px;
     }
 
     .next-interview-footer {

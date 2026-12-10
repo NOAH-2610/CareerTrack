@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
 
 import type { InterviewSummary, InterviewType } from "../../types";
-import { formatInterviewDateTime } from "../applications/applicationDateTime";
+import {
+    formatInterviewDateTimeParts,
+} from "../applications/applicationDateTime";
 import "./UpcomingInterviews.css";
 
 interface UpcomingInterviewsProps {
@@ -24,43 +26,8 @@ function getInterviewTypeLabel(type: InterviewType): string {
     return interviewTypeLabels[type] ?? type;
 }
 
-function formatInterviewDate(value: string): string | null {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        return null;
-    }
-    return new Intl.DateTimeFormat(undefined, {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-    }).format(date);
-}
-
-function formatInterviewTime(value: string): string | null {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        return null;
-    }
-    return new Intl.DateTimeFormat(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-    }).format(date);
-}
-
-function getLocationLabel(interview: InterviewSummary): string | null {
-    const location = interview.location?.trim();
-    if (location) {
-        return location;
-    }
-    const meetingUrl = interview.meetingUrl?.trim();
-    if (meetingUrl) {
-        return "Video interview";
-    }
-    return null;
-}
-
 function getMethodLabel(interview: InterviewSummary): string | null {
-    const meetingUrl = interview.meetingUrl?.trim();
+    const meetingUrl = getSafeMeetingUrl(interview.meetingUrl);
     if (meetingUrl) {
         return "Video interview";
     }
@@ -69,6 +36,47 @@ function getMethodLabel(interview: InterviewSummary): string | null {
         return location;
     }
     return null;
+}
+
+function getSafeMeetingUrl(value: string | null | undefined): string | null {
+    if (typeof value !== "string") {
+        return null;
+    }
+
+    const trimmed = value.trim();
+    if (!trimmed) {
+        return null;
+    }
+
+    try {
+        const url = new URL(trimmed);
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+            return null;
+        }
+        return url.toString();
+    } catch {
+        return null;
+    }
+}
+
+function getApplicationLinkLabel(
+    action: "View" | "Open",
+    companyName: string | null | undefined,
+    position: string | null | undefined,
+): string {
+    const safePosition = position?.trim();
+    const safeCompany = companyName?.trim();
+
+    if (safePosition && safeCompany) {
+        return `${action} application for ${safePosition} at ${safeCompany}`;
+    }
+    if (safePosition) {
+        return `${action} application for ${safePosition}`;
+    }
+    if (safeCompany) {
+        return `${action} application at ${safeCompany}`;
+    }
+    return `${action} application`;
 }
 
 export default function UpcomingInterviews({
@@ -123,7 +131,13 @@ export default function UpcomingInterviews({
                 </div>
             )}
 
-            {!isLoading && !error && nextInterview && (
+            {!isLoading && !error && nextInterview && (() => {
+                const nextInterviewDateTime = formatInterviewDateTimeParts(nextInterview.scheduledAt);
+                const nextMeetingUrl = getSafeMeetingUrl(nextInterview.meetingUrl);
+                const nextCompanyName = nextInterview.application.company?.name;
+                const nextPosition = nextInterview.application.position;
+
+                return (
                 <div className="upcoming-interviews-grid">
                     <article className="next-interview-card" aria-labelledby="next-interview-heading">
                         <div className="next-interview-card-top">
@@ -137,34 +151,34 @@ export default function UpcomingInterviews({
                                 </span>
                             </div>
                             <p id="next-interview-heading" className="next-interview-company">
-                                {nextInterview.application.company.name}
+                                {nextCompanyName?.trim() || "Unknown company"}
                             </p>
-                            <p className="next-interview-position">{nextInterview.application.position}</p>
+                            <p className="next-interview-position">{nextPosition?.trim() || "Untitled position"}</p>
                         </div>
 
                         <dl className="next-interview-details">
                             <div className="next-interview-detail">
                                 <dt>Date</dt>
-                                <dd>{formatInterviewDate(nextInterview.scheduledAt) ?? "Date unavailable"}</dd>
+                                <dd>{nextInterviewDateTime?.date ?? "Date unavailable"}</dd>
                             </div>
                             <div className="next-interview-detail">
                                 <dt>Time</dt>
-                                <dd>{formatInterviewTime(nextInterview.scheduledAt) ?? "Time unavailable"}</dd>
+                                <dd>{nextInterviewDateTime?.time ?? "Time unavailable"}</dd>
                             </div>
                             <div className="next-interview-detail">
-                                <dt>{nextInterview.meetingUrl?.trim() ? "Meeting" : "Location"}</dt>
+                                <dt>{nextMeetingUrl ? "Meeting" : "Location"}</dt>
                                 <dd>
-                                    {nextInterview.meetingUrl?.trim() ? (
+                                    {nextMeetingUrl ? (
                                         <a
                                             className="next-interview-meeting-link"
-                                            href={nextInterview.meetingUrl}
+                                            href={nextMeetingUrl}
                                             target="_blank"
                                             rel="noreferrer noopener"
                                         >
                                             Join meeting
                                         </a>
                                     ) : (
-                                        getLocationLabel(nextInterview) ?? "Not provided"
+                                        nextInterview.location?.trim() || "Not provided"
                                     )}
                                 </dd>
                             </div>
@@ -179,6 +193,7 @@ export default function UpcomingInterviews({
                             <Link
                                 className="next-interview-action"
                                 to={`/applications?applicationId=${nextInterview.applicationId}`}
+                                aria-label={getApplicationLinkLabel("Open", nextCompanyName, nextPosition)}
                             >
                                 Open application
                             </Link>
@@ -195,10 +210,11 @@ export default function UpcomingInterviews({
 
                         <ul className="upcoming-interviews-list">
                             {interviews.map((interview, index) => {
-                                const dateTimeLabel = formatInterviewDateTime(interview.scheduledAt);
+                                const dateTimeParts = formatInterviewDateTimeParts(interview.scheduledAt);
+                                const dateTimeLabel = dateTimeParts?.dateTime ?? null;
                                 const metaParts = [dateTimeLabel];
                                 const location = interview.location?.trim();
-                                const meetingUrl = interview.meetingUrl?.trim();
+                                const meetingUrl = getSafeMeetingUrl(interview.meetingUrl);
                                 if (location) {
                                     metaParts.push(location);
                                 } else if (meetingUrl) {
@@ -210,7 +226,7 @@ export default function UpcomingInterviews({
                                         <div className="upcoming-interview-main">
                                             <div className="upcoming-interview-title-row">
                                                 <p className="upcoming-interview-company">
-                                                    {interview.application.company.name}
+                                                    {interview.application.company?.name?.trim() || "Unknown company"}
                                                 </p>
                                                 <span
                                                     className={`interview-type-pill ${
@@ -223,7 +239,7 @@ export default function UpcomingInterviews({
                                                 </span>
                                             </div>
                                             <p className="upcoming-interview-position">
-                                                {interview.application.position}
+                                                {interview.application.position?.trim() || "Untitled position"}
                                             </p>
                                             <p className="upcoming-interview-meta">
                                                 {metaParts.filter(Boolean).join(" · ") || "Schedule unavailable"}
@@ -246,6 +262,11 @@ export default function UpcomingInterviews({
                                             <Link
                                                 className="upcoming-interview-open"
                                                 to={`/applications?applicationId=${interview.applicationId}`}
+                                                aria-label={getApplicationLinkLabel(
+                                                    "View",
+                                                    interview.application.company?.name,
+                                                    interview.application.position,
+                                                )}
                                             >
                                                 View application
                                             </Link>
@@ -256,7 +277,8 @@ export default function UpcomingInterviews({
                         </ul>
                     </div>
                 </div>
-            )}
+                );
+            })()}
         </section>
     );
 }
