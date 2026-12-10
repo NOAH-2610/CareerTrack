@@ -199,31 +199,38 @@ export function toDateTimeLocalFromUtcIso(
 function formatUtcOffset(date: Date): string {
     // getTimezoneOffset() is minutes behind UTC, so negate it to get the
     // conventional UTC offset for the supplied instant.
-    const offsetMinutes = -date.getTimezoneOffset();
-    const sign = offsetMinutes >= 0 ? "+" : "-";
-    const absoluteOffset = Math.abs(offsetMinutes);
+    const offsetMinutesTotal = -date.getTimezoneOffset();
+    const sign = offsetMinutesTotal >= 0 ? "+" : "-";
+    const absoluteOffset = Math.abs(offsetMinutesTotal);
+    const hours = Math.floor(absoluteOffset / 60);
+    const minutes = absoluteOffset % 60;
 
-    return `UTC${sign}${pad2(Math.floor(absoluteOffset / 60))}:${pad2(absoluteOffset % 60)}`;
+    return `UTC${sign}${pad2(hours)}:${pad2(minutes)}`;
 }
 
-const interviewDateFormatter = new Intl.DateTimeFormat(undefined, {
+function formatLocalTimeSuffix(date: Date): string {
+    return `(${formatUtcOffset(date)}, local time)`;
+}
+
+const interviewDateFormatter = new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
 });
 
-const interviewTimeFormatter = new Intl.DateTimeFormat(undefined, {
+const interviewTimeFormatter = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
+    hour12: true,
 });
 
-const interviewDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+const interviewDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    timeZoneName: "short",
+    hour12: true,
 });
 
 export interface InterviewDateTimeParts {
@@ -248,16 +255,18 @@ export function formatInterviewDateTimeParts(
     try {
         const dateLabel = interviewDateFormatter.format(date);
         const timeLabel = interviewTimeFormatter.format(date);
-        const dateTimeLabel = formatInterviewDateTime(value);
+        const dateTimeLabel = interviewDateTimeFormatter.format(date);
 
         if (!dateLabel || !timeLabel || !dateTimeLabel) {
             return null;
         }
 
+        const localTimeSuffix = formatLocalTimeSuffix(date);
+
         return {
             date: dateLabel,
-            time: timeLabel,
-            dateTime: dateTimeLabel,
+            time: `${timeLabel} ${localTimeSuffix}`,
+            dateTime: `${dateTimeLabel} ${localTimeSuffix}`,
         };
     } catch {
         return null;
@@ -275,18 +284,12 @@ export function formatInterviewDateTime(
     }
 
     try {
-        const parts = interviewDateTimeFormatter.formatToParts(date);
-        const timeZoneName =
-            parts.find((part) => part.type === "timeZoneName")?.value.trim() ??
-            "";
-        const localDateTime = parts
-            .filter((part) => part.type !== "timeZoneName")
-            .map((part) => part.value)
-            .join("")
-            .trim();
-        const zoneSuffix = timeZoneName ? ` ${timeZoneName}` : "";
+        const dateTimeLabel = interviewDateTimeFormatter.format(date);
+        if (!dateTimeLabel) {
+            return null;
+        }
 
-        return `${localDateTime}${zoneSuffix} (${formatUtcOffset(date)}, local time)`;
+        return `${dateTimeLabel} ${formatLocalTimeSuffix(date)}`;
     } catch {
         return null;
     }
