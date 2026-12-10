@@ -3,6 +3,7 @@ import { authenticateToken } from "../middleware/auth.middleware";
 
 import {
     createInterview,
+    getInterviewCollection,
     getInterviews,
     getInterviewById,
     updateInterview,
@@ -13,6 +14,9 @@ const router = Router();
 
 // Require authentication for all Interview endpoints
 router.use(authenticateToken);
+
+// List interviews across the authenticated user's applications
+router.get("/interviews", getInterviewCollection);
 
 // Create an interview
 router.post(

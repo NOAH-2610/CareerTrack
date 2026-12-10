@@ -1,6 +1,137 @@
 import type { Request, Response } from "express";
-import { InterviewType } from "@prisma/client";
+import { InterviewType, type Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
+
+const ISO_DATE_TIME_WITH_TIMEZONE =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function getSingleQueryString(
+    value: unknown,
+    fieldName: "from" | "to" | "limit"
+): { provided: false } | { provided: true; value: string } | { error: string } {
+    if (value === undefined) {
+        return { provided: false };
+    }
+
+    if (Array.isArray(value)) {
+        return { error: `${fieldName} must be provided only once.` };
+    }
+
+    if (typeof value !== "string") {
+        return { error: `${fieldName} must be a string.` };
+    }
+
+    return { provided: true, value };
+}
+
+function parseIsoDateTimeQuery(
+    value: string,
+    fieldName: "from" | "to"
+): { date: Date } | { error: string } {
+    const trimmed = value.trim();
+
+    if (trimmed.length === 0 || !ISO_DATE_TIME_WITH_TIMEZONE.test(trimmed)) {
+        return {
+            error: `${fieldName} must be a valid ISO date-time with a timezone.`,
+        };
+    }
+
+    const date = new Date(trimmed);
+
+    if (!Number.isFinite(date.getTime())) {
+        return {
+            error: `${fieldName} must be a valid ISO date-time with a timezone.`,
+        };
+    }
+
+    return { date };
+}
+
+function parseLimitQuery(
+    value: unknown,
+    options: { defaultValue?: number; max: number }
+): { provided: false; limit?: number } | { provided: true; limit: number } | { error: string } {
+    const raw = getSingleQueryString(value, "limit");
+
+    if ("error" in raw) {
+        return { error: raw.error };
+    }
+
+    if (!raw.provided) {
+        if (options.defaultValue === undefined) {
+            return { provided: false };
+        }
+
+        return { provided: true, limit: options.defaultValue };
+    }
+
+    const trimmed = raw.value.trim();
+
+    if (!/^\d+$/.test(trimmed)) {
+        return {
+            error: `limit must be an integer between 1 and ${options.max}.`,
+        };
+    }
+
+    const limit = Number(trimmed);
+
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > options.max) {
+        return {
+            error: `limit must be an integer between 1 and ${options.max}.`,
+        };
+    }
+
+    return { provided: true, limit };
+}
+
+function parseScheduledAtRangeQuery(query: Request["query"]):
+    | { scheduledAt?: Prisma.DateTimeFilter }
+    | { error: string } {
+    const fromRaw = getSingleQueryString(query.from, "from");
+    if ("error" in fromRaw) {
+        return { error: fromRaw.error };
+    }
+
+    const toRaw = getSingleQueryString(query.to, "to");
+    if ("error" in toRaw) {
+        return { error: toRaw.error };
+    }
+
+    let fromDate: Date | undefined;
+    let toDate: Date | undefined;
+
+    if (fromRaw.provided) {
+        const parsed = parseIsoDateTimeQuery(fromRaw.value, "from");
+        if ("error" in parsed) {
+            return { error: parsed.error };
+        }
+        fromDate = parsed.date;
+    }
+
+    if (toRaw.provided) {
+        const parsed = parseIsoDateTimeQuery(toRaw.value, "to");
+        if ("error" in parsed) {
+            return { error: parsed.error };
+        }
+        toDate = parsed.date;
+    }
+
+    if (fromDate && toDate && fromDate.getTime() > toDate.getTime()) {
+        return { error: "from must be less than or equal to to." };
+    }
+
+    if (!fromDate && !toDate) {
+        return {};
+    }
+
+    return {
+        scheduledAt: {
+            ...(fromDate ? { gte: fromDate } : {}),
+            ...(toDate ? { lte: toDate } : {}),
+        },
+    };
+}
+
 
 export const createInterview = async (
     req: Request,
@@ -239,6 +370,18 @@ export const getInterviews = async (
             return;
         }
 
+        const range = parseScheduledAtRangeQuery(req.query);
+        if ("error" in range) {
+            res.status(400).json({ message: range.error });
+            return;
+        }
+
+        const limitResult = parseLimitQuery(req.query.limit, { max: 50 });
+        if ("error" in limitResult) {
+            res.status(400).json({ message: limitResult.error });
+            return;
+        }
+
         // 3. Verify application ownership
         const application = await prisma.application.findFirst({
             where: {
@@ -259,10 +402,10 @@ export const getInterviews = async (
         const interviews = await prisma.interview.findMany({
             where: {
                 applicationId: application.id,
+                ...(range.scheduledAt ? { scheduledAt: range.scheduledAt } : {}),
             },
-            orderBy: {
-                scheduledAt: "asc",
-            },
+            orderBy: [{ scheduledAt: "asc" }, { id: "asc" }],
+            ...(limitResult.provided ? { take: limitResult.limit } : {}),
         });
 
         // 5. Return the result
@@ -670,6 +813,77 @@ export const deleteInterview = async (
         });
     } catch (error) {
         console.error("Delete interview error:", error);
+
+        res.status(500).json({
+            message: "Internal server error",
+        });
+    }
+};
+
+export const getInterviewCollection = async (
+    req: Request,
+    res: Response
+): Promise<void> => {
+    try {
+        const userId = req.authenticatedUserId;
+
+        if (!userId) {
+            res.status(401).json({ message: "Authentication required" });
+            return;
+        }
+
+        const range = parseScheduledAtRangeQuery(req.query);
+        if ("error" in range) {
+            res.status(400).json({ message: range.error });
+            return;
+        }
+
+        const limitResult = parseLimitQuery(req.query.limit, {
+            defaultValue: 20,
+            max: 50,
+        });
+        if ("error" in limitResult) {
+            res.status(400).json({ message: limitResult.error });
+            return;
+        }
+
+        const interviews = await prisma.interview.findMany({
+            where: {
+                application: {
+                    userId,
+                },
+                ...(range.scheduledAt ? { scheduledAt: range.scheduledAt } : {}),
+            },
+            orderBy: [{ scheduledAt: "asc" }, { id: "asc" }],
+            take: limitResult.limit,
+            select: {
+                id: true,
+                applicationId: true,
+                type: true,
+                scheduledAt: true,
+                location: true,
+                meetingUrl: true,
+                application: {
+                    select: {
+                        id: true,
+                        position: true,
+                        company: {
+                            select: {
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        res.status(200).json({
+            message: "Interviews retrieved successfully",
+            count: interviews.length,
+            interviews,
+        });
+    } catch (error) {
+        console.error("Get interview collection error:", error);
 
         res.status(500).json({
             message: "Internal server error",
