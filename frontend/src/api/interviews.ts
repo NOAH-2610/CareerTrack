@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import type { Interview, InterviewType } from "../types";
+import type { Interview, InterviewSummary, InterviewType } from "../types";
 
 export interface InterviewInput {
     type: InterviewType;
@@ -13,6 +13,18 @@ export interface InterviewListResponse {
     message: string;
     count: number;
     interviews: Interview[];
+}
+
+export interface InterviewCollectionResponse {
+    message: string;
+    count: number;
+    interviews: InterviewSummary[];
+}
+
+export interface InterviewCollectionParams {
+    from?: string;
+    to?: string;
+    limit?: number;
 }
 
 export interface InterviewResponse {
@@ -31,6 +43,33 @@ export function getInterviews(
             token,
         },
     );
+}
+
+export function getInterviewCollection(
+    token: string,
+    params?: InterviewCollectionParams,
+): Promise<InterviewCollectionResponse> {
+    const queryParams = new URLSearchParams();
+
+    if (params?.from !== undefined) {
+        queryParams.append("from", params.from);
+    }
+
+    if (params?.to !== undefined) {
+        queryParams.append("to", params.to);
+    }
+
+    if (params?.limit !== undefined) {
+        queryParams.append("limit", String(params.limit));
+    }
+
+    const queryString = queryParams.toString();
+    const endpoint = queryString ? `/interviews?${queryString}` : "/interviews";
+
+    return apiRequest<InterviewCollectionResponse>(endpoint, {
+        method: "GET",
+        token,
+    });
 }
 
 export function getInterview(

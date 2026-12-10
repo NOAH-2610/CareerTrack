@@ -90,6 +90,24 @@ export interface Interview {
     updatedAt: string;
 }
 
+// Minimal interview data returned by GET /interviews collection endpoint.
+// Intentionally excludes notes and timestamps.
+export interface InterviewSummary {
+    id: number;
+    applicationId: number;
+    type: InterviewType;
+    scheduledAt: string;
+    location: string | null;
+    meetingUrl: string | null;
+    application: {
+        id: number;
+        position: string;
+        company: {
+            name: string;
+        };
+    };
+}
+
 // Common API response structures.
 
 export interface ApiMessageResponse {
