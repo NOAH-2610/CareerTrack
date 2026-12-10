@@ -7,52 +7,75 @@ interface StatusOverviewProps {
 }
 
 export default function StatusOverview({ counts }: StatusOverviewProps) {
+    const total = Number.isFinite(counts.total) && counts.total > 0 ? counts.total : 0;
+
+    const statusItems = applicationStatusOptions.map(({ value, label }) => {
+        const count = Number.isFinite(counts[value]) && counts[value] > 0 ? counts[value] : 0;
+        const percentage = total > 0 ? (count / total) * 100 : 0;
+
+        return {
+            value,
+            label,
+            count,
+            percentage,
+        };
+    });
+
+    const chartDescription = `Application status distribution. ${statusItems
+        .map((item) => `${item.label}: ${item.count}`)
+        .join(", ")}. Total applications: ${total}.`;
+
     return (
         <section
             className="status-overview"
             aria-labelledby="status-overview-heading"
         >
-            <h2 id="status-overview-heading">Application Status Overview</h2>
+            <div className="status-overview-header">
+                <h2 id="status-overview-heading">Application Status Overview</h2>
+                <p className="status-overview-total">
+                    <span className="status-overview-total-value">{total}</span> Total
+                </p>
+            </div>
 
-            {counts.total === 0 && (
+            {total === 0 && (
                 <p className="status-empty-message" role="status">
                     No applications tracked yet.
                 </p>
             )}
 
-            <ul className="status-list">
-                {applicationStatusOptions.map(({ value: status, label }) => {
-                    const count = counts[status];
-                    const percentage =
-                        counts.total > 0 ? (count / counts.total) * 100 : 0;
-                    const roundedPercentage = Math.round(percentage);
-
-                    return (
-                        <li className="status-item" key={status}>
-                            <div className="status-item-header">
-                                <span>{label}</span>
-                                <span>
-                                    {count} ({roundedPercentage}%)
-                                </span>
-                            </div>
-
+            <div
+                className="status-distribution-bar"
+                role="img"
+                aria-label={chartDescription}
+            >
+                {total > 0 ? (
+                    statusItems.map((item) =>
+                        item.count > 0 ? (
                             <div
-                                className="status-progress-track"
-                                role="progressbar"
-                                aria-label={`${label} applications`}
-                                aria-valuenow={roundedPercentage}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuetext={`${label}: ${count} of ${counts.total} applications (${roundedPercentage}%)`}
-                            >
-                                <div
-                                    className={`status-progress-fill status-${status.toLowerCase()}`}
-                                    style={{ width: `${percentage}%` }}
-                                />
-                            </div>
-                        </li>
-                    );
-                })}
+                                key={item.value}
+                                className={`status-distribution-segment status-${item.value.toLowerCase()}`}
+                                style={{ width: `${item.percentage}%` }}
+                                aria-hidden="true"
+                                title={`${item.label}: ${item.count}`}
+                            />
+                        ) : null,
+                    )
+                ) : (
+                    <div className="status-distribution-empty" aria-hidden="true" />
+                )}
+            </div>
+
+            <ul className="status-legend" aria-label="Application status counts">
+                {statusItems.map((item) => (
+                    <li className="status-legend-item" key={item.value}>
+                        <span
+                            className={`status-legend-dot status-${item.value.toLowerCase()}`}
+                            aria-hidden="true"
+                        />
+                        <span className="status-legend-label">{item.label}</span>
+                        <span className="status-legend-count">{item.count}</span>
+                    </li>
+                ))}
             </ul>
         </section>
     );

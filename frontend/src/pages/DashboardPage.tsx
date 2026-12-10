@@ -162,11 +162,11 @@ export default function DashboardPage() {
                 />
 
                 {!isLoading && !error && (
-                    <>
-                        <StatusOverview counts={applicationCounts} />
-
+                    <div className="dashboard-bottom-grid">
                         <RecentApplications applications={applications} />
-                    </>
+
+                        <StatusOverview counts={applicationCounts} />
+                    </div>
                 )}
             </div>
         </AppLayout>
