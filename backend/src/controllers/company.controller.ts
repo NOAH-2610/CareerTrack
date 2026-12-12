@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 import prisma from "../lib/prisma";
 
@@ -140,7 +139,7 @@ export async function listCompanies(
     }
 }
 
-export async function getCompanyById (
+export async function getCompanyById(
     req: Request,
     res: Response,
 ): Promise<void> {
@@ -181,7 +180,7 @@ export async function getCompanyById (
         }
 
         res.status(200).json({
-            message:"Company retrieved successfully.",
+            message: "Company retrieved successfully.",
             company,
         });
     } catch (error) {
@@ -193,7 +192,7 @@ export async function getCompanyById (
     }
 }
 
-export async function updateCompany (
+export async function updateCompany(
     req: Request,
     res: Response,
 ): Promise<void> {
@@ -279,7 +278,7 @@ export async function updateCompany (
                 userId,
             },
             select: {
-                id:true,
+                id: true,
             },
         });
 
@@ -301,14 +300,14 @@ export async function updateCompany (
         }
 
         if ("website" in data) {
-            updateData.website = 
+            updateData.website =
                 typeof data.website === "string"
                     ? data.website.trim() || null
                     : null;
         }
 
         if ("location" in data) {
-            updateData.location = 
+            updateData.location =
                 typeof data.location === "string"
                     ? data.location.trim() || null
                     : null;
@@ -324,7 +323,7 @@ export async function updateCompany (
         res.status(200).json({
             message: "Company updated successfully.",
             company,
-        }); 
+        });
     } catch (error) {
         console.error("Company update failed:", error);
 
@@ -334,7 +333,7 @@ export async function updateCompany (
     }
 }
 
-export async function deleteCompany (
+export async function deleteCompany(
     req: Request,
     res: Response,
 ): Promise<void> {
