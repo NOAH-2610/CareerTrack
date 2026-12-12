@@ -55,20 +55,19 @@
 
 .applications-sidebar-brand-mark {
     display: inline-flex;
-    flex: 0 0 auto;
+    flex: 0 0 36px;
     align-items: center;
     justify-content: center;
     width: 36px;
     height: 36px;
-    color: #ffffff;
-    background: var(--color-primary);
-    border-radius: 10px;
-    box-shadow: 0 4px 10px rgb(49 87 213 / 22%);
+    overflow: hidden;
 }
 
-.applications-sidebar-brand-mark svg {
-    width: 20px;
-    height: 20px;
+.applications-sidebar-logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
 .applications-sidebar-brand-name {

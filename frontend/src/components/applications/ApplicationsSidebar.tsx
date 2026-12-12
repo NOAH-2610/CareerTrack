@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 
 import type { User } from "../../types";
 import "./ApplicationsSidebar.css";
+import CareerTrackLogo from "../../assets/logo.png";
 
 interface ApplicationsSidebarProps {
     user: User | null;
@@ -28,20 +29,12 @@ function getInitials(name: string): string {
 
 function BrandMark() {
     return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+        <img
+            src={CareerTrackLogo}
+            alt="CareerTrack logo"
             aria-hidden="true"
-            focusable="false"
-        >
-            <path d="M4 8.75h16v9.5A1.75 1.75 0 0 1 18.25 20H5.75A1.75 1.75 0 0 1 4 18.25v-9.5Z" />
-            <path d="M9 8.75V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5v2.25" />
-            <path d="M4 12.5c2.55 1.35 5.22 2.03 8 2.03s5.45-.68 8-2.03" />
-        </svg>
+            className="applications-sidebar-logo"
+        />
     );
 }
 
