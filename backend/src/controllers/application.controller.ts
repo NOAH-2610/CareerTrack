@@ -1,6 +1,13 @@
 import type { Request, Response } from "express";
 import { ApplicationStatus, JobType, Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
+import {
+    isPlainObject,
+    validateHttpHttpsUrl,
+    validateNonNegativeInt4,
+    validatePositiveInt4,
+    validateStringField,
+} from "../utils/validation";
 
 export async function createApplication(
     req: Request,
@@ -18,11 +25,7 @@ export async function createApplication(
 
         const body: unknown = req.body;
 
-        if (
-            typeof body !== "object" ||
-            body === null ||
-            Array.isArray(body)
-        ) {
+        if (!isPlainObject(body)) {
             res.status(400).json({
                 message: "Request body must be a JSON object.",
             });
@@ -54,21 +57,23 @@ export async function createApplication(
             return;
         }
 
-        if (
-            typeof data.companyId !== "number" ||
-            !Number.isSafeInteger(data.companyId) ||
-            data.companyId <= 0
-        ) {
+        const companyIdResult = validatePositiveInt4(
+            data.companyId,
+            "companyId",
+        );
+        if (!companyIdResult.ok) {
             res.status(400).json({
                 message: "companyId must be a positive integer.",
             });
             return;
         }
 
-        if (
-            typeof data.position !== "string" ||
-            !data.position.trim()
-        ) {
+        const positionResult = validateStringField(data.position, {
+            fieldName: "position",
+            required: true,
+            trim: true,
+        });
+        if (!positionResult.ok || typeof positionResult.value !== "string") {
             res.status(400).json({
                 message: "Position is required.",
             });
@@ -101,50 +106,55 @@ export async function createApplication(
             }
         }
 
+        const jobUrlResult = validateHttpHttpsUrl(data.jobUrl, {
+            fieldName: "jobUrl",
+            required: false,
+            allowNull: true,
+            trim: true,
+            emptyAs: "null",
+        });
+        if (!jobUrlResult.ok) {
+            res.status(400).json({
+                message: "jobUrl must be a valid HTTP or HTTPS URL.",
+            });
+            return;
+        }
+
+        const locationResult = validateStringField(data.location, {
+            fieldName: "location",
+            required: false,
+            allowNull: true,
+            trim: true,
+            emptyAs: "null",
+        });
+        if (!locationResult.ok) {
+            res.status(400).json({
+                message: "location must be a string or null.",
+            });
+            return;
+        }
+
         const jobUrl =
-            typeof data.jobUrl === "string"
-                ? data.jobUrl.trim() || null
+            typeof jobUrlResult.value === "string"
+                ? jobUrlResult.value
                 : null;
 
         const location =
-            typeof data.location === "string"
-                ? data.location.trim() || null
+            typeof locationResult.value === "string"
+                ? locationResult.value
                 : null;
-
-        if (jobUrl !== null) {
-            try {
-                const parsedUrl = new URL(jobUrl);
-
-                if (
-                    parsedUrl.protocol !== "http:" &&
-                    parsedUrl.protocol !== "https:"
-                ) {
-                    throw new Error("Unsupported URL protocol.");
-                }
-            } catch {
-                res.status(400).json({
-                    message: "jobUrl must be a valid HTTP or HTTPS URL.",
-                });
-                return;
-            }
-        }
 
         for (const field of ["salaryMin", "salaryMax"] as const) {
             const value = data[field];
 
-            if (
-                value !== undefined &&
-                value !== null &&
-                (
-                    typeof value !== "number" ||
-                    !Number.isSafeInteger(value) ||
-                    value < 0
-                )
-            ) {
-                res.status(400).json({
-                    message: `${field} must be a non-negative integer or null.`,
-                });
-                return;
+            if (value !== undefined && value !== null) {
+                const salaryResult = validateNonNegativeInt4(value, field);
+                if (!salaryResult.ok) {
+                    res.status(400).json({
+                        message: `${field} must be a non-negative integer or null.`,
+                    });
+                    return;
+                }
             }
         }
 
@@ -194,7 +204,7 @@ export async function createApplication(
 
         const company = await prisma.company.findFirst({
             where: {
-                id: data.companyId,
+                id: companyIdResult.value,
                 userId,
             },
             select: {
@@ -213,7 +223,7 @@ export async function createApplication(
             data: {
                 userId,
                 companyId: company.id,
-                position: data.position.trim(),
+                position: positionResult.value,
                 jobType: data.jobType as JobType,
                 jobUrl,
                 location,
@@ -649,11 +659,7 @@ export async function updateApplication(
 
         const body: unknown = req.body;
 
-        if (
-            typeof body !== "object" ||
-            body === null ||
-            Array.isArray(body)
-        ) {
+        if (!isPlainObject(body)) {
             res.status(400).json({
                 message: "Request body must be a JSON object.",
             });
@@ -718,11 +724,11 @@ export async function updateApplication(
         } = {};
 
         if (Object.hasOwn(data, "companyId")) {
-            if (
-                typeof data.companyId !== "number" ||
-                !Number.isSafeInteger(data.companyId) ||
-                data.companyId <= 0
-            ) {
+            const companyIdResult = validatePositiveInt4(
+                data.companyId,
+                "companyId",
+            );
+            if (!companyIdResult.ok) {
                 res.status(400).json({
                     message: "companyId must be a positive integer.",
                 });
@@ -731,7 +737,7 @@ export async function updateApplication(
 
             const company = await prisma.company.findFirst({
                 where: {
-                    id: data.companyId,
+                    id: companyIdResult.value,
                     userId,
                 },
                 select: {
@@ -750,17 +756,19 @@ export async function updateApplication(
         }
 
         if (Object.hasOwn(data, "position")) {
-            if (
-                typeof data.position !== "string" ||
-                !data.position.trim()
-            ) {
+            const positionResult = validateStringField(data.position, {
+                fieldName: "position",
+                required: true,
+                trim: true,
+            });
+            if (!positionResult.ok || typeof positionResult.value !== "string") {
                 res.status(400).json({
                     message: "Position must be a non-empty string.",
                 });
                 return;
             }
 
-            updateData.position = data.position.trim();
+            updateData.position = positionResult.value;
         }
 
         if (Object.hasOwn(data, "jobType")) {
@@ -792,28 +800,45 @@ export async function updateApplication(
                 return;
             }
 
-            const normalizedValue =
-                typeof value === "string" ? value.trim() || null : null;
-
-            if (field === "jobUrl" && normalizedValue !== null) {
-                try {
-                    const parsedUrl = new URL(normalizedValue);
-
-                    if (
-                        parsedUrl.protocol !== "http:" &&
-                        parsedUrl.protocol !== "https:"
-                    ) {
-                        throw new Error("Unsupported URL protocol.");
-                    }
-                } catch {
+            if (field === "jobUrl") {
+                const jobUrlResult = validateHttpHttpsUrl(value, {
+                    fieldName: "jobUrl",
+                    required: false,
+                    allowNull: true,
+                    trim: true,
+                    emptyAs: "null",
+                });
+                if (!jobUrlResult.ok) {
                     res.status(400).json({
                         message: "jobUrl must be a valid HTTP or HTTPS URL.",
                     });
                     return;
                 }
-            }
 
-            updateData[field] = normalizedValue;
+                updateData.jobUrl =
+                    typeof jobUrlResult.value === "string"
+                        ? jobUrlResult.value
+                        : null;
+            } else {
+                const locationResult = validateStringField(value, {
+                    fieldName: "location",
+                    required: false,
+                    allowNull: true,
+                    trim: true,
+                    emptyAs: "null",
+                });
+                if (!locationResult.ok) {
+                    res.status(400).json({
+                        message: "location must be a string or null.",
+                    });
+                    return;
+                }
+
+                updateData.location =
+                    typeof locationResult.value === "string"
+                        ? locationResult.value
+                        : null;
+            }
         }
 
         for (const field of ["salaryMin", "salaryMax"] as const) {
@@ -823,18 +848,14 @@ export async function updateApplication(
 
             const value = data[field];
 
-            if (
-                value !== null &&
-                (
-                    typeof value !== "number" ||
-                    !Number.isSafeInteger(value) ||
-                    value < 0
-                )
-            ) {
-                res.status(400).json({
-                    message: `${field} must be a non-negative integer or null.`,
-                });
-                return;
+            if (value !== null) {
+                const salaryResult = validateNonNegativeInt4(value, field);
+                if (!salaryResult.ok) {
+                    res.status(400).json({
+                        message: `${field} must be a non-negative integer or null.`,
+                    });
+                    return;
+                }
             }
 
             updateData[field] = value as number | null;
