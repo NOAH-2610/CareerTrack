@@ -2,7 +2,9 @@ import type { Request, Response } from "express";
 import { ApplicationStatus, JobType, Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
 import {
+    PG_INT4_MAX,
     isPlainObject,
+    parseStrictPositiveInt4String,
     validateHttpHttpsUrl,
     validateNonNegativeInt4,
     validatePositiveInt4,
@@ -317,26 +319,43 @@ export async function listApplications(
         const paginationRequested =
             pageValue !== undefined || limitValue !== undefined;
 
-        const page =
-            pageValue === undefined ? 1 : Number(pageValue);
+        let page = 1;
 
-        const limit =
-            limitValue === undefined ? 10 : Number(limitValue);
+        if (pageValue !== undefined) {
+            const pageResult = parseStrictPositiveInt4String(
+                pageValue as string,
+                "page",
+            );
 
-        if (
-            !Number.isSafeInteger(page) ||
-            page <= 0
-        ) {
-            res.status(400).json({
-                message: "Page must be a positive integer.",
-            });
-            return;
+            if (!pageResult.ok) {
+                res.status(400).json({
+                    message: "Page must be a positive integer.",
+                });
+                return;
+            }
+
+            page = pageResult.value;
         }
 
-        if (
-            !Number.isSafeInteger(limit) ||
-            ![10, 25, 50].includes(limit)
-        ) {
+        let limit = 10;
+
+        if (limitValue !== undefined) {
+            const limitResult = parseStrictPositiveInt4String(
+                limitValue as string,
+                "limit",
+            );
+
+            if (!limitResult.ok) {
+                res.status(400).json({
+                    message: "Limit must be 10, 25, or 50.",
+                });
+                return;
+            }
+
+            limit = limitResult.value;
+        }
+
+        if (![10, 25, 50].includes(limit)) {
             res.status(400).json({
                 message: "Limit must be 10, 25, or 50.",
             });
@@ -503,12 +522,21 @@ export async function listApplications(
         });
 
         // Build database query
+        const skip = (page - 1) * limit;
+
+        if (paginationRequested && skip > PG_INT4_MAX) {
+            res.status(400).json({
+                message: "Page is too large.",
+            });
+            return;
+        }
+
         const paginationOptions: {
             skip?: number;
             take?: number;
         } = paginationRequested
                 ? {
-                    skip: (page - 1) * limit,
+                    skip,
                     take: limit,
                 }
                 : {};
@@ -583,17 +611,19 @@ export async function getApplicationById(
             return;
         }
 
-        const applicationId = Number(req.params.id);
+        const applicationIdResult = parseStrictPositiveInt4String(
+            req.params.id as string,
+            "Application ID",
+        );
 
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        if (!applicationIdResult.ok) {
             res.status(400).json({
                 message: "Application ID must be a positive integer.",
             });
             return;
         }
+
+        const applicationId = applicationIdResult.value;
 
         const application = await prisma.application.findFirst({
             where: {
@@ -645,17 +675,19 @@ export async function updateApplication(
             return;
         }
 
-        const applicationId = Number(req.params.id);
+        const applicationIdResult = parseStrictPositiveInt4String(
+            req.params.id as string,
+            "Application ID",
+        );
 
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        if (!applicationIdResult.ok) {
             res.status(400).json({
                 message: "Application ID must be a positive integer.",
             });
             return;
         }
+
+        const applicationId = applicationIdResult.value;
 
         const body: unknown = req.body;
 
@@ -968,17 +1000,19 @@ export async function deleteApplication(
             return;
         }
 
-        const applicationId = Number(req.params.id);
+        const applicationIdResult = parseStrictPositiveInt4String(
+            req.params.id as string,
+            "Application ID",
+        );
 
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        if (!applicationIdResult.ok) {
             res.status(400).json({
                 message: "Application ID must be a positive integer.",
             });
             return;
         }
+
+        const applicationId = applicationIdResult.value;
 
         const application = await prisma.application.findFirst({
             where: {
