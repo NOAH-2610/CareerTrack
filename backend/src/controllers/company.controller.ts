@@ -1,5 +1,11 @@
 import type { Request, Response } from "express";
 import prisma from "../lib/prisma";
+import {
+    isPlainObject,
+    parseStrictPositiveInt4String,
+    validateHttpHttpsUrl,
+    validateStringField,
+} from "../utils/validation";
 
 export async function createCompany(
     req: Request,
@@ -19,11 +25,7 @@ export async function createCompany(
 
         const body: unknown = req.body;
 
-        if (
-            typeof body !== "object" ||
-            body === null ||
-            Array.isArray(body)
-        ) {
+        if (!isPlainObject(body)) {
             res.status(400).json({
                 message: "Request body must be a JSON object.",
             });
@@ -43,10 +45,12 @@ export async function createCompany(
             return;
         }
 
-        if (
-            typeof data.name !== "string" ||
-            !data.name.trim()
-        ) {
+        const nameResult = validateStringField(data.name, {
+            fieldName: "Company name",
+            required: true,
+            trim: true,
+        });
+        if (!nameResult.ok || typeof nameResult.value !== "string") {
             res.status(400).json({
                 message: "Company name is required.",
             });
@@ -70,19 +74,47 @@ export async function createCompany(
             }
         }
 
+        const websiteResult = validateHttpHttpsUrl(data.website, {
+            fieldName: "website",
+            required: false,
+            allowNull: true,
+            trim: true,
+            emptyAs: "null",
+        });
+        if (!websiteResult.ok) {
+            res.status(400).json({
+                message: "website must be a valid HTTP or HTTPS URL.",
+            });
+            return;
+        }
+
+        const locationResult = validateStringField(data.location, {
+            fieldName: "location",
+            required: false,
+            allowNull: true,
+            trim: true,
+            emptyAs: "null",
+        });
+        if (!locationResult.ok) {
+            res.status(400).json({
+                message: "location must be a string or null.",
+            });
+            return;
+        }
+
         const website =
-            typeof data.website === "string"
-                ? data.website.trim() || null
+            typeof websiteResult.value === "string"
+                ? websiteResult.value
                 : null;
 
         const location =
-            typeof data.location === "string"
-                ? data.location.trim() || null
+            typeof locationResult.value === "string"
+                ? locationResult.value
                 : null;
 
         const company = await prisma.company.create({
             data: {
-                name: data.name.trim(),
+                name: nameResult.value,
                 website,
                 location,
                 userId,
@@ -153,17 +185,19 @@ export async function getCompanyById(
             return;
         }
 
-        const companyId = Number(req.params.id);
+        const companyIdResult = parseStrictPositiveInt4String(
+            req.params.id as string,
+            "Company ID",
+        );
 
-        if (
-            !Number.isSafeInteger(companyId) ||
-            companyId <= 0
-        ) {
+        if (!companyIdResult.ok) {
             res.status(400).json({
                 message: "Company ID must be a positive integer.",
             });
             return;
         }
+
+        const companyId = companyIdResult.value;
 
         const company = await prisma.company.findFirst({
             where: {
@@ -206,25 +240,23 @@ export async function updateCompany(
             return;
         }
 
-        const companyId = Number(req.params.id);
+        const companyIdResult = parseStrictPositiveInt4String(
+            req.params.id as string,
+            "Company ID",
+        );
 
-        if (
-            !Number.isSafeInteger(companyId) ||
-            companyId <= 0
-        ) {
+        if (!companyIdResult.ok) {
             res.status(400).json({
                 message: "Company ID must be a positive integer.",
             });
             return;
         }
 
+        const companyId = companyIdResult.value;
+
         const body: unknown = req.body;
 
-        if (
-            typeof body !== "object" ||
-            body === null ||
-            Array.isArray(body)
-        ) {
+        if (!isPlainObject(body)) {
             res.status(400).json({
                 message: "Request body must be a JSON object.",
             });
@@ -245,16 +277,20 @@ export async function updateCompany(
             return;
         }
 
-        if (
-            "name" in data && (
-                typeof data.name !== "string" ||
-                !data.name.trim()
-            )
-        ) {
-            res.status(400).json({
-                message: "Company name must be a non-empty string.",
+        let validatedName: string | undefined;
+        if ("name" in data) {
+            const nameResult = validateStringField(data.name, {
+                fieldName: "Company name",
+                required: true,
+                trim: true,
             });
-            return;
+            if (!nameResult.ok || typeof nameResult.value !== "string") {
+                res.status(400).json({
+                    message: "Company name must be a non-empty string.",
+                });
+                return;
+            }
+            validatedName = nameResult.value;
         }
 
         for (const field of ["website", "location"] as const) {
@@ -289,28 +325,64 @@ export async function updateCompany(
             return;
         }
 
+        let website: string | null | undefined;
+        if ("website" in data) {
+            const websiteResult = validateHttpHttpsUrl(data.website, {
+                fieldName: "website",
+                required: false,
+                allowNull: true,
+                trim: true,
+                emptyAs: "null",
+            });
+            if (!websiteResult.ok) {
+                res.status(400).json({
+                    message: "website must be a valid HTTP or HTTPS URL.",
+                });
+                return;
+            }
+            website =
+                typeof websiteResult.value === "string"
+                    ? websiteResult.value
+                    : null;
+        }
+
+        let location: string | null | undefined;
+        if ("location" in data) {
+            const locationResult = validateStringField(data.location, {
+                fieldName: "location",
+                required: false,
+                allowNull: true,
+                trim: true,
+                emptyAs: "null",
+            });
+            if (!locationResult.ok) {
+                res.status(400).json({
+                    message: "location must be a string or null.",
+                });
+                return;
+            }
+            location =
+                typeof locationResult.value === "string"
+                    ? locationResult.value
+                    : null;
+        }
+
         const updateData: {
             name?: string,
             website?: string | null,
             location?: string | null,
         } = {};
 
-        if (typeof data.name === "string") {
-            updateData.name = data.name.trim();
+        if (validatedName !== undefined) {
+            updateData.name = validatedName;
         }
 
         if ("website" in data) {
-            updateData.website =
-                typeof data.website === "string"
-                    ? data.website.trim() || null
-                    : null;
+            updateData.website = website ?? null;
         }
 
         if ("location" in data) {
-            updateData.location =
-                typeof data.location === "string"
-                    ? data.location.trim() || null
-                    : null;
+            updateData.location = location ?? null;
         }
 
         const company = await prisma.company.update({
@@ -347,17 +419,19 @@ export async function deleteCompany(
             return;
         }
 
-        const companyId = Number(req.params.id);
+        const companyIdResult = parseStrictPositiveInt4String(
+            req.params.id as string,
+            "Company ID",
+        );
 
-        if (
-            !Number.isSafeInteger(companyId) ||
-            companyId <= 0
-        ) {
+        if (!companyIdResult.ok) {
             res.status(400).json({
                 message: "Company ID must be a positive integer.",
             });
             return;
         }
+
+        const companyId = companyIdResult.value;
 
         const company = await prisma.company.findFirst({
             where: {
