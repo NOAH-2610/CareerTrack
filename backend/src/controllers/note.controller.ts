@@ -1,7 +1,24 @@
 import type { Request, Response } from "express";
 import prisma from "../lib/prisma";
-import { triggerAsyncId } from "node:async_hooks";
-import { describe } from "node:test";
+import {
+    isPlainObject,
+    parseStrictPositiveInt4String,
+    validateStringField,
+} from "../utils/validation";
+
+const NOTE_CONTENT_MAX_LENGTH = 10000;
+
+function parsePathId(
+    value: string | string[] | undefined,
+    fieldName: string,
+): number | null {
+    if (typeof value !== "string") {
+        return null;
+    }
+
+    const result = parseStrictPositiveInt4String(value, fieldName);
+    return result.ok ? result.value : null;
+}
 
 export const createNote = async (
     req: Request,
@@ -9,7 +26,6 @@ export const createNote = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
 
         //Ensure the request belongs to an authenticated user.
         if (!userId) {
@@ -20,20 +36,18 @@ export const createNote = async (
         }
 
         //Validate the application ID.
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
 
         //The request body must be a JSON object.
-        if (
-            typeof req.body !== "object" ||
-            req.body === null ||
-            Array.isArray(req.body)
-        ) {
+        if (!isPlainObject(req.body)) {
             res.status(400).json({ message: "Request body must be an on=bject." });
             return;
         }
@@ -55,16 +69,22 @@ export const createNote = async (
         //Validate and normalize note content
         const { content } = req.body;
 
-        if (typeof content !== "string" || content.trim().length === 0) {
+        const contentResult = validateStringField(content, {
+            fieldName: "Content",
+            required: true,
+            trim: true,
+        });
+
+        if (!contentResult.ok || typeof contentResult.value !== "string") {
             res.status(400).json({
                 message: "Content must be a non empty string.",
             });
             return;
         }
 
-        const normalizedContent = content.trim();
+        const normalizedContent = contentResult.value;
 
-        if (normalizedContent.length > 10000) {
+        if (normalizedContent.length > NOTE_CONTENT_MAX_LENGTH) {
             res.status(400).json({
                 message: "Content must not exceed 10000 characters.",
             });
@@ -114,17 +134,18 @@ export const getNotes = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
 
         if (!userId) {
             res.status(401).json({ message: "Authentication required" });
             return;
         }
 
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
@@ -174,23 +195,28 @@ export const getNoteById = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
-        const noteId = Number(req.params.noteId);
 
         if (!userId) {
             res.status(401).json({ message: "Authentication required" });
             return;
         }
 
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
 
-        if (!Number.isSafeInteger(noteId) || noteId <= 0) {
+        const noteId = parsePathId(
+            req.params.noteId,
+            "noteId",
+        );
+
+        if (noteId === null) {
             res.status(400).json({ message: "Invalid note ID" });
             return;
         }
@@ -241,32 +267,33 @@ export const updateNote = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
-        const noteId = Number(req.params.noteId);
 
         if (!userId) {
             res.status(401).json({ message: "Authentication required" });
             return;
         }
 
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
 
-        if (!Number.isSafeInteger(noteId) || noteId <= 0) {
+        const noteId = parsePathId(
+            req.params.noteId,
+            "noteId",
+        );
+
+        if (noteId === null) {
             res.status(400).json({ message: "Invalid note ID" });
             return;
         }
 
-        if (
-            typeof req.body !== "object" ||
-            req.body === null ||
-            Array.isArray(req.body)
-        ) {
+        if (!isPlainObject(req.body)) {
             res.status(400).json({ message: "Request must be an object" });
             return;
         }
@@ -293,16 +320,22 @@ export const updateNote = async (
 
         const { content } = req.body;
 
-        if (typeof content !== "string" || content.trim().length === 0) {
+        const contentResult = validateStringField(content, {
+            fieldName: "Content",
+            required: true,
+            trim: true,
+        });
+
+        if (!contentResult.ok || typeof contentResult.value !== "string") {
             res.status(400).json({
                 message: "Content must be a non-empty string",
             });
             return;
         }
 
-        const normalizedContent = content.trim();
+        const normalizedContent = contentResult.value;
 
-        if (normalizedContent.length > 10000) {
+        if (normalizedContent.length > NOTE_CONTENT_MAX_LENGTH) {
             res.status(400).json({
                 message: "Content must not exceed 10000 characters",
             });
@@ -369,23 +402,28 @@ export const deleteNote = async (
 ): Promise<void> => {
   try {
     const userId = req.authenticatedUserId;
-    const applicationId = Number(req.params.applicationId);
-    const noteId = Number(req.params.noteId);
 
     if (!userId) {
       res.status(401).json({ message: "Authentication required" });
       return;
     }
 
-    if (
-      !Number.isSafeInteger(applicationId) ||
-      applicationId <= 0
-    ) {
+    const applicationId = parsePathId(
+      req.params.applicationId,
+      "applicationId",
+    );
+
+    if (applicationId === null) {
       res.status(400).json({ message: "Invalid application ID" });
       return;
     }
 
-    if (!Number.isSafeInteger(noteId) || noteId <= 0) {
+    const noteId = parsePathId(
+      req.params.noteId,
+      "noteId",
+    );
+
+    if (noteId === null) {
       res.status(400).json({ message: "Invalid note ID" });
       return;
     }
