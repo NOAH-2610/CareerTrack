@@ -1,6 +1,24 @@
 import type { Request, Response } from "express";
 import { InterviewType, type Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
+import {
+    isPlainObject,
+    parseStrictPositiveInt4String,
+    validateHttpHttpsUrl,
+    validateStringField,
+} from "../utils/validation";
+
+function parsePathId(
+    value: string | string[] | undefined,
+    fieldName: string,
+): number | null {
+    if (typeof value !== "string") {
+        return null;
+    }
+
+    const result = parseStrictPositiveInt4String(value, fieldName);
+    return result.ok ? result.value : null;
+}
 
 const ISO_DATE_TIME_WITH_TIMEZONE =
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -139,7 +157,6 @@ export const createInterview = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
 
         // Check authentication.
         if (!userId) {
@@ -148,20 +165,18 @@ export const createInterview = async (
         }
 
         // Validate the application ID.
-        if (
-            !Number.isSafeInteger(applicationId) ||
-            applicationId <= 0
-        ) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
 
         // Validate the request body.
-        if (
-            typeof req.body !== "object" ||
-            req.body === null ||
-            Array.isArray(req.body)
-        ) {
+        if (!isPlainObject(req.body)) {
             res.status(400).json({
                 message: "Request body must be an object",
             });
@@ -244,12 +259,23 @@ export const createInterview = async (
             return;
         }
 
-        if (typeof location === "string" && location.trim().length > 500) {
+        const locationResult = validateStringField(location, {
+            fieldName: "location",
+            required: false,
+            allowNull: true,
+            trim: true,
+            emptyAs: "null",
+            maxLength: 500,
+        });
+
+        if (!locationResult.ok) {
             res.status(400).json({
                 message: "location must not exceed 500 characters",
             });
             return;
         }
+
+        const normalizedLocation = locationResult.value ?? null;
 
         // Validate optional meeting URL.
         if (
@@ -263,26 +289,26 @@ export const createInterview = async (
             return;
         }
 
-        if (typeof meetingUrl === "string" && meetingUrl.trim().length > 0) {
-            try {
-                const parsedUrl = new URL(meetingUrl.trim());
+        const meetingUrlResult = validateHttpHttpsUrl(meetingUrl, {
+            fieldName: "meetingUrl",
+            required: false,
+            allowNull: true,
+            trim: true,
+            emptyAs: "null",
+        });
 
-                if (
-                    parsedUrl.protocol !== "http:" &&
-                    parsedUrl.protocol !== "https:"
-                ) {
-                    res.status(400).json({
-                        message: "meetingUrl must use HTTP or HTTPS",
-                    });
-                    return;
-                }
-            } catch {
-                res.status(400).json({
-                    message: "meetingUrl must be a valid URL",
-                });
-                return;
-            }
+        if (!meetingUrlResult.ok) {
+            res.status(400).json({
+                message:
+                    meetingUrlResult.error ===
+                    "meetingUrl must use HTTP or HTTPS."
+                        ? "meetingUrl must use HTTP or HTTPS"
+                        : "meetingUrl must be a valid URL",
+            });
+            return;
         }
+
+        const normalizedMeetingUrl = meetingUrlResult.value ?? null;
 
         // Validate optional interview notes.
         if (
@@ -296,12 +322,22 @@ export const createInterview = async (
             return;
         }
 
-        if (typeof notes === "string" && notes.length > 10000) {
+        const notesResult = validateStringField(notes, {
+            fieldName: "notes",
+            required: false,
+            allowNull: true,
+            trim: false,
+            maxLength: 10000,
+        });
+
+        if (!notesResult.ok) {
             res.status(400).json({
                 message: "notes must not exceed 10000 characters",
             });
             return;
         }
+
+        const normalizedNotes = notesResult.value ?? null;
 
         // Confirm that the parent application belongs to this user.
         const application = await prisma.application.findFirst({
@@ -327,13 +363,9 @@ export const createInterview = async (
                 applicationId: application.id,
                 type: interviewType,
                 scheduledAt: scheduledDate,
-                location:
-                    typeof location === "string" ? location.trim() || null : location ?? null,
-                meetingUrl:
-                    typeof meetingUrl === "string"
-                        ? meetingUrl.trim() || null
-                        : meetingUrl ?? null,
-                notes: notes ?? null,
+                location: normalizedLocation,
+                meetingUrl: normalizedMeetingUrl,
+                notes: normalizedNotes,
             },
         });
 
@@ -356,7 +388,6 @@ export const getInterviews = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
 
         // 1. Verify authentication
         if (!userId) {
@@ -365,7 +396,12 @@ export const getInterviews = async (
         }
 
         // 2. Validate application ID
-        if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
@@ -429,8 +465,6 @@ export const getInterviewById = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
-        const interviewId = Number(req.params.interviewId);
 
         // 1. Verify authentication
         if (!userId) {
@@ -439,13 +473,23 @@ export const getInterviewById = async (
         }
 
         // 2. Validate application ID
-        if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
 
         // 3. Validate interview ID
-        if (!Number.isSafeInteger(interviewId) || interviewId <= 0) {
+        const interviewId = parsePathId(
+            req.params.interviewId,
+            "interviewId",
+        );
+
+        if (interviewId === null) {
             res.status(400).json({ message: "Invalid interview ID" });
             return;
         }
@@ -499,8 +543,6 @@ export const updateInterview = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
-        const interviewId = Number(req.params.interviewId);
 
         // 1. Verify authentication
         if (!userId) {
@@ -509,22 +551,28 @@ export const updateInterview = async (
         }
 
         // 2. Validate IDs
-        if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
 
-        if (!Number.isSafeInteger(interviewId) || interviewId <= 0) {
+        const interviewId = parsePathId(
+            req.params.interviewId,
+            "interviewId",
+        );
+
+        if (interviewId === null) {
             res.status(400).json({ message: "Invalid interview ID" });
             return;
         }
 
         // 3. Validate the request body
-        if (
-            typeof req.body !== "object" ||
-            req.body === null ||
-            Array.isArray(req.body)
-        ) {
+        if (!isPlainObject(req.body)) {
             res.status(400).json({ message: "Request body must be an object" });
             return;
         }
@@ -647,17 +695,23 @@ export const updateInterview = async (
                 return;
             }
 
-            if (typeof location === "string" && location.trim().length > 500) {
+            const locationResult = validateStringField(location, {
+                fieldName: "location",
+                required: false,
+                allowNull: true,
+                trim: true,
+                emptyAs: "null",
+                maxLength: 500,
+            });
+
+            if (!locationResult.ok) {
                 res.status(400).json({
                     message: "location must not exceed 500 characters",
                 });
                 return;
             }
 
-            data.location =
-                typeof location === "string"
-                    ? location.trim() || null
-                    : null;
+            data.location = locationResult.value ?? null;
         }
 
         if (Object.hasOwn(req.body, "meetingUrl")) {
@@ -673,31 +727,26 @@ export const updateInterview = async (
                 return;
             }
 
-            if (typeof meetingUrl === "string" && meetingUrl.trim().length > 0) {
-                try {
-                    const parsedUrl = new URL(meetingUrl.trim());
+            const meetingUrlResult = validateHttpHttpsUrl(meetingUrl, {
+                fieldName: "meetingUrl",
+                required: false,
+                allowNull: true,
+                trim: true,
+                emptyAs: "null",
+            });
 
-                    if (
-                        parsedUrl.protocol !== "http:" &&
-                        parsedUrl.protocol !== "https:"
-                    ) {
-                        res.status(400).json({
-                            message: "meetingUrl must use HTTP or HTTPS",
-                        });
-                        return;
-                    }
-                } catch {
-                    res.status(400).json({
-                        message: "meetingUrl must be a valid URL",
-                    });
-                    return;
-                }
+            if (!meetingUrlResult.ok) {
+                res.status(400).json({
+                    message:
+                        meetingUrlResult.error ===
+                        "meetingUrl must use HTTP or HTTPS."
+                            ? "meetingUrl must use HTTP or HTTPS"
+                            : "meetingUrl must be a valid URL",
+                });
+                return;
             }
 
-            data.meetingUrl =
-                typeof meetingUrl === "string"
-                    ? meetingUrl.trim() || null
-                    : null;
+            data.meetingUrl = meetingUrlResult.value ?? null;
         }
 
         if (Object.hasOwn(req.body, "notes")) {
@@ -710,14 +759,22 @@ export const updateInterview = async (
                 return;
             }
 
-            if (typeof notes === "string" && notes.length > 10000) {
+            const notesResult = validateStringField(notes, {
+                fieldName: "notes",
+                required: false,
+                allowNull: true,
+                trim: false,
+                maxLength: 10000,
+            });
+
+            if (!notesResult.ok) {
                 res.status(400).json({
                     message: "notes must not exceed 10000 characters",
                 });
                 return;
             }
 
-            data.notes = notes;
+            data.notes = notesResult.value ?? null;
         }
 
         // 7. Update the interview
@@ -747,8 +804,6 @@ export const deleteInterview = async (
 ): Promise<void> => {
     try {
         const userId = req.authenticatedUserId;
-        const applicationId = Number(req.params.applicationId);
-        const interviewId = Number(req.params.interviewId);
 
         // 1. Verify authentication
         if (!userId) {
@@ -757,13 +812,23 @@ export const deleteInterview = async (
         }
 
         // 2. Validate application ID
-        if (!Number.isSafeInteger(applicationId) || applicationId <= 0) {
+        const applicationId = parsePathId(
+            req.params.applicationId,
+            "applicationId",
+        );
+
+        if (applicationId === null) {
             res.status(400).json({ message: "Invalid application ID" });
             return;
         }
 
         // 3. Validate interview ID
-        if (!Number.isSafeInteger(interviewId) || interviewId <= 0) {
+        const interviewId = parsePathId(
+            req.params.interviewId,
+            "interviewId",
+        );
+
+        if (interviewId === null) {
             res.status(400).json({ message: "Invalid interview ID" });
             return;
         }
