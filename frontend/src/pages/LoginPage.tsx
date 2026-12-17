@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { ApiError } from "../api/client";
@@ -10,6 +10,11 @@ interface LoginLocationState {
     };
 }
 
+type LoginFieldErrors = {
+    email: string | null;
+    password: string | null;
+};
+
 export default function LoginPage() {
     const { login, isAuthenticated } = useAuth();
     const navigate = useNavigate();
@@ -17,8 +22,16 @@ export default function LoginPage() {
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({
+        email: null,
+        password: null,
+    });
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const emailInputRef = useRef<HTMLInputElement | null>(null);
+    const passwordInputRef = useRef<HTMLInputElement | null>(null);
+    const errorSummaryRef = useRef<HTMLParagraphElement | null>(null);
 
     const locationState = location.state as LoginLocationState | null;
     const requestedPath = locationState?.from?.pathname;
@@ -32,39 +45,61 @@ export default function LoginPage() {
             ? requestedPath
             : "/dashboard";
 
-    if (isAuthenticated) {
-        return <Navigate to="/dashboard" replace />;
-    }
-
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setErrorMessage(null);
 
         const normalizedEmail = email.trim();
+        const nextFieldErrors: LoginFieldErrors = {
+            email: null,
+            password: null,
+        };
 
-        if (!normalizedEmail || !password) {
-            setErrorMessage("Please enter both your email and password.");
+        if (!normalizedEmail) {
+            nextFieldErrors.email = "Email is required.";
+        } else if (emailInputRef.current?.validity.typeMismatch) {
+            nextFieldErrors.email = "Enter a valid email address.";
+        }
+
+        if (!password) {
+            nextFieldErrors.password = "Password is required.";
+        }
+
+        setFieldErrors(nextFieldErrors);
+
+        if (nextFieldErrors.email) {
+            emailInputRef.current?.focus();
+            return;
+        }
+
+        if (nextFieldErrors.password) {
+            passwordInputRef.current?.focus();
             return;
         }
 
         setIsSubmitting(true);
 
         try {
-            await login({
-                email: normalizedEmail,
-                password,
-            });
+            await login({ email: normalizedEmail, password });
 
             navigate(redirectPath, { replace: true });
         } catch (error) {
-            if (error instanceof ApiError) {
-                setErrorMessage(error.message);
-            } else {
-                setErrorMessage("Something went wrong. Please try again.");
-            }
+            const nextMessage =
+                error instanceof ApiError
+                    ? error.message
+                    : "Unable to log in. Please try again.";
+            setErrorMessage(nextMessage);
+            requestAnimationFrame(() => {
+                errorSummaryRef.current?.focus();
+            });
         } finally {
             setIsSubmitting(false);
         }
+    }
+
+    // Avoid showing the login form again when the user is already signed in.
+    if (isAuthenticated) {
+        return <Navigate to="/dashboard" replace />;
     }
 
     return (
@@ -82,50 +117,79 @@ export default function LoginPage() {
                     </p>
                 </header>
 
-                <form className="auth-form" onSubmit={handleSubmit}>
+                <form className="auth-form" onSubmit={handleSubmit} noValidate>
                     <div className="form-field">
                         <label htmlFor="email">Email address</label>
-
                         <input
+                            ref={emailInputRef}
                             id="email"
                             name="email"
                             type="email"
                             autoComplete="email"
-                            placeholder="you@example.com"
                             value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            required
+                            onChange={(event) => {
+                                setEmail(event.target.value);
+                                if (fieldErrors.email) {
+                                    setFieldErrors((current) => ({ ...current, email: null }));
+                                }
+                                if (errorMessage) {
+                                    setErrorMessage(null);
+                                }
+                            }}
+                            placeholder="you@example.com"
                             disabled={isSubmitting}
+                            aria-invalid={fieldErrors.email ? true : undefined}
+                            aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
                         />
+                        {fieldErrors.email && (
+                            <p id="login-email-error" className="form-error" role="alert">
+                                {fieldErrors.email}
+                            </p>
+                        )}
                     </div>
 
                     <div className="form-field">
                         <label htmlFor="password">Password</label>
-
                         <input
+                            ref={passwordInputRef}
                             id="password"
                             name="password"
                             type="password"
                             autoComplete="current-password"
-                            placeholder="Enter your password"
                             value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            required
+                            onChange={(event) => {
+                                setPassword(event.target.value);
+                                if (fieldErrors.password) {
+                                    setFieldErrors((current) => ({ ...current, password: null }));
+                                }
+                                if (errorMessage) {
+                                    setErrorMessage(null);
+                                }
+                            }}
+                            placeholder="Enter your password"
                             disabled={isSubmitting}
+                            aria-invalid={fieldErrors.password ? true : undefined}
+                            aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
                         />
+                        {fieldErrors.password && (
+                            <p id="login-password-error" className="form-error" role="alert">
+                                {fieldErrors.password}
+                            </p>
+                        )}
                     </div>
 
                     {errorMessage && (
-                        <div className="form-error" role="alert">
+                        <p
+                            ref={errorSummaryRef}
+                            className="form-error"
+                            role="alert"
+                            tabIndex={-1}
+                        >
                             {errorMessage}
-                        </div>
+                        </p>
                     )}
 
-                    <button
-                        className="auth-submit"
-                        type="submit"
-                        disabled={isSubmitting}
-                    >
+                    <button type="submit" className="auth-submit" disabled={isSubmitting}>
                         {isSubmitting ? "Signing in..." : "Sign in"}
                     </button>
                 </form>
@@ -137,5 +201,4 @@ export default function LoginPage() {
             </section>
         </main>
     );
-
 }

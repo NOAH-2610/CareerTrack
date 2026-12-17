@@ -63,6 +63,10 @@ type ApplicationFieldErrors = Partial<
 
 const DEFAULT_JOB_TYPE: JobType = "FULL_TIME";
 const DEFAULT_STATUS: ApplicationStatus = "WISHLIST";
+const SALARY_MIN = 0;
+const SALARY_MAX = 2_147_483_647;
+const SALARY_RANGE_MESSAGE =
+    "Salary must be a whole number between 0 and 2,147,483,647.";
 
 function toDateInputValue(value: string | null): string {
     if (!value) {
@@ -428,14 +432,24 @@ export default function ApplicationForm({
 
         if (
             minSalary !== null &&
-            (!Number.isSafeInteger(minSalary) || minSalary < 0)
+            (
+                !Number.isSafeInteger(minSalary) ||
+                Object.is(minSalary, -0) ||
+                minSalary < SALARY_MIN ||
+                minSalary > SALARY_MAX
+            )
         ) {
             invalidSalaryFields.push("salaryMin");
         }
 
         if (
             maxSalary !== null &&
-            (!Number.isSafeInteger(maxSalary) || maxSalary < 0)
+            (
+                !Number.isSafeInteger(maxSalary) ||
+                Object.is(maxSalary, -0) ||
+                maxSalary < SALARY_MIN ||
+                maxSalary > SALARY_MAX
+            )
         ) {
             invalidSalaryFields.push("salaryMax");
         }
@@ -445,8 +459,7 @@ export default function ApplicationForm({
                 const next = { ...current };
 
                 for (const field of invalidSalaryFields) {
-                    next[field] =
-                        "Salary values must be non-negative whole numbers.";
+                    next[field] = SALARY_RANGE_MESSAGE;
                 }
 
                 return next;
@@ -718,7 +731,7 @@ export default function ApplicationForm({
                 )}
             </div>
 
-            <form className="application-form" onSubmit={handleSubmit}>
+            <form className="application-form" onSubmit={handleSubmit} noValidate>
                 <div className="application-form-section-heading">
                     <h3>Job details</h3>
                 </div>
@@ -793,6 +806,7 @@ export default function ApplicationForm({
                             id="salaryMin"
                             type="number"
                             min="0"
+                            max={SALARY_MAX}
                             step="1"
                             {...fieldErrorAttributes(
                                 "salaryMin",
@@ -818,6 +832,7 @@ export default function ApplicationForm({
                             id="salaryMax"
                             type="number"
                             min="0"
+                            max={SALARY_MAX}
                             step="1"
                             {...fieldErrorAttributes(
                                 "salaryMax",
@@ -872,6 +887,26 @@ export default function ApplicationForm({
                 </div>
 
                 <div className="application-form-actions">
+                    {!isSubmitting && (showCompanyForm || companies.length === 0 || !companyId) && (
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            style={{
+                                margin: 0,
+                                marginRight: "auto",
+                                color: "var(--color-muted, #64748b)",
+                                fontSize: "0.9rem",
+                                lineHeight: 1.5,
+                            }}
+                        >
+                            {showCompanyForm
+                                ? "Finish creating the company, or choose an existing company, before saving this application."
+                                : companies.length === 0
+                                  ? "Add a company before saving this application."
+                                  : "Select a company before saving this application."}
+                        </p>
+                    )}
+
                     <button
                         type="button"
                         className="secondary-button"
