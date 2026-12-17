@@ -184,6 +184,13 @@ export default function ApplicationForm({
     const panelRef = useRef<HTMLElement>(null);
     const companySelectRef = useRef<HTMLSelectElement>(null);
     const companyNameRef = useRef<HTMLInputElement>(null);
+    const companyWebsiteRef = useRef<HTMLInputElement>(null);
+    const companyFormErrorRef = useRef<HTMLParagraphElement>(null);
+    const positionRef = useRef<HTMLInputElement>(null);
+    const jobUrlRef = useRef<HTMLInputElement>(null);
+    const salaryMinRef = useRef<HTMLInputElement>(null);
+    const salaryMaxRef = useRef<HTMLInputElement>(null);
+    const formErrorRef = useRef<HTMLParagraphElement>(null);
     const backButtonRef = useRef<HTMLButtonElement>(null);
     const hasFocusedOnOpenRef = useRef(false);
 
@@ -316,6 +323,9 @@ export default function ApplicationForm({
                 ...current,
                 companyName: "Company name is required.",
             }));
+            window.requestAnimationFrame(() => {
+                companyNameRef.current?.focus();
+            });
             return;
         }
 
@@ -335,6 +345,9 @@ export default function ApplicationForm({
                     companyWebsite:
                         "Enter a valid company website beginning with http:// or https://.",
                 }));
+                window.requestAnimationFrame(() => {
+                    companyWebsiteRef.current?.focus();
+                });
                 return;
             }
         }
@@ -370,6 +383,9 @@ export default function ApplicationForm({
                     ? error.message
                     : "Unable to create company.",
             );
+            window.requestAnimationFrame(() => {
+                companyFormErrorRef.current?.focus();
+            });
         } finally {
             setIsCreatingCompany(false);
         }
@@ -389,6 +405,9 @@ export default function ApplicationForm({
 
         if (isEditMode && !applicationToEdit) {
             setFormError("No application is available to edit.");
+            window.requestAnimationFrame(() => {
+                formErrorRef.current?.focus();
+            });
             return;
         }
 
@@ -397,6 +416,9 @@ export default function ApplicationForm({
                 ...current,
                 companyId: "Please select a company.",
             }));
+            window.requestAnimationFrame(() => {
+                companySelectRef.current?.focus();
+            });
             return;
         }
 
@@ -405,6 +427,9 @@ export default function ApplicationForm({
                 ...current,
                 position: "Job position is required.",
             }));
+            window.requestAnimationFrame(() => {
+                positionRef.current?.focus();
+            });
             return;
         }
 
@@ -421,6 +446,9 @@ export default function ApplicationForm({
                     jobUrl:
                         "Enter a valid job URL beginning with http:// or https://.",
                 }));
+                window.requestAnimationFrame(() => {
+                    jobUrlRef.current?.focus();
+                });
                 return;
             }
         }
@@ -464,6 +492,14 @@ export default function ApplicationForm({
 
                 return next;
             });
+            window.requestAnimationFrame(() => {
+                if (invalidSalaryFields.includes("salaryMin")) {
+                    salaryMinRef.current?.focus();
+                    return;
+                }
+
+                salaryMaxRef.current?.focus();
+            });
             return;
         }
 
@@ -477,6 +513,9 @@ export default function ApplicationForm({
                 salaryRange:
                     "Minimum salary cannot be greater than maximum salary.",
             }));
+            window.requestAnimationFrame(() => {
+                salaryMinRef.current?.focus();
+            });
             return;
         }
 
@@ -526,6 +565,9 @@ export default function ApplicationForm({
             setFormError(
                 error instanceof ApiError ? error.message : failureMessage,
             );
+            window.requestAnimationFrame(() => {
+                formErrorRef.current?.focus();
+            });
         } finally {
             setIsSubmitting(false);
         }
@@ -598,7 +640,12 @@ export default function ApplicationForm({
             </div>
 
             {formError && (
-                <p className="form-error" role="alert">
+                <p
+                    ref={formErrorRef}
+                    className="form-error"
+                    role="alert"
+                    tabIndex={-1}
+                >
                     {formError}
                 </p>
             )}
@@ -659,6 +706,7 @@ export default function ApplicationForm({
                     <form
                         className="company-create-form"
                         onSubmit={handleCreateCompany}
+                        noValidate
                     >
                         <div className="form-field">
                             <label htmlFor="companyName">Company name *</label>
@@ -683,6 +731,7 @@ export default function ApplicationForm({
                                 Company website
                             </label>
                             <input
+                                ref={companyWebsiteRef}
                                 id="companyWebsite"
                                 type="url"
                                 {...fieldErrorAttributes("companyWebsite")}
@@ -713,7 +762,12 @@ export default function ApplicationForm({
                         </div>
 
                         {companyFormError && (
-                            <p className="form-error" role="alert">
+                            <p
+                                ref={companyFormErrorRef}
+                                className="form-error"
+                                role="alert"
+                                tabIndex={-1}
+                            >
                                 {companyFormError}
                             </p>
                         )}
@@ -739,6 +793,7 @@ export default function ApplicationForm({
                 <div className="form-field">
                     <label htmlFor="position">Job position *</label>
                     <input
+                        ref={positionRef}
                         id="position"
                         {...fieldErrorAttributes("position")}
                         value={position}
@@ -774,6 +829,7 @@ export default function ApplicationForm({
                 <div className="form-field">
                     <label htmlFor="jobUrl">Job posting URL</label>
                     <input
+                        ref={jobUrlRef}
                         id="jobUrl"
                         type="url"
                         {...fieldErrorAttributes("jobUrl")}
@@ -803,6 +859,7 @@ export default function ApplicationForm({
                     <div className="form-field">
                         <label htmlFor="salaryMin">Minimum salary</label>
                         <input
+                            ref={salaryMinRef}
                             id="salaryMin"
                             type="number"
                             min="0"
@@ -829,6 +886,7 @@ export default function ApplicationForm({
                     <div className="form-field">
                         <label htmlFor="salaryMax">Maximum salary</label>
                         <input
+                            ref={salaryMaxRef}
                             id="salaryMax"
                             type="number"
                             min="0"

@@ -205,7 +205,17 @@ export default function ApplicationInterviewsPanel({
     const interviewsRef = useRef<Interview[]>([]);
     const mutationLockRef = useRef(false);
     const typeInputRef = useRef<HTMLSelectElement | null>(null);
+    const scheduledAtInputRef = useRef<HTMLInputElement | null>(null);
+    const locationInputRef = useRef<HTMLInputElement | null>(null);
+    const meetingUrlInputRef = useRef<HTMLInputElement | null>(null);
+    const notesInputRef = useRef<HTMLTextAreaElement | null>(null);
     const editTypeInputRef = useRef<HTMLSelectElement | null>(null);
+    const editScheduledAtInputRef = useRef<HTMLInputElement | null>(null);
+    const editLocationInputRef = useRef<HTMLInputElement | null>(null);
+    const editMeetingUrlInputRef = useRef<HTMLInputElement | null>(null);
+    const editNotesInputRef = useRef<HTMLTextAreaElement | null>(null);
+    const createErrorRef = useRef<HTMLDivElement | null>(null);
+    const editErrorRef = useRef<HTMLDivElement | null>(null);
     const addButtonRef = useRef<HTMLButtonElement | null>(null);
     const editButtonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
     const deleteButtonRefs = useRef<Record<number, HTMLButtonElement | null>>({});
@@ -533,6 +543,27 @@ export default function ApplicationInterviewsPanel({
         if (Object.keys(validation.errors).length > 0) {
             setFieldErrors(validation.errors);
             setCreateError("Please fix the highlighted fields and try again.");
+            window.requestAnimationFrame(() => {
+                if (validation.errors.type) {
+                    typeInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.scheduledAt) {
+                    scheduledAtInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.location) {
+                    locationInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.meetingUrl) {
+                    meetingUrlInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.notes) {
+                    notesInputRef.current?.focus();
+                }
+            });
             return;
         }
 
@@ -590,6 +621,9 @@ export default function ApplicationInterviewsPanel({
             setCreateError(
                 getErrorMessage(error, "Unable to add interview. Please try again."),
             );
+            requestAnimationFrame(() => {
+                createErrorRef.current?.focus();
+            });
         } finally {
             mutationLockRef.current = false;
             if (isMountedRef.current) {
@@ -607,6 +641,27 @@ export default function ApplicationInterviewsPanel({
         if (Object.keys(validation.errors).length > 0) {
             setEditFieldErrors(validation.errors);
             setEditError("Please fix the highlighted fields and try again.");
+            window.requestAnimationFrame(() => {
+                if (validation.errors.type) {
+                    editTypeInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.scheduledAt) {
+                    editScheduledAtInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.location) {
+                    editLocationInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.meetingUrl) {
+                    editMeetingUrlInputRef.current?.focus();
+                    return;
+                }
+                if (validation.errors.notes) {
+                    editNotesInputRef.current?.focus();
+                }
+            });
             return;
         }
 
@@ -664,6 +719,9 @@ export default function ApplicationInterviewsPanel({
             setEditError(
                 getErrorMessage(error, "Unable to update interview. Please try again."),
             );
+            requestAnimationFrame(() => {
+                editErrorRef.current?.focus();
+            });
         } finally {
             mutationLockRef.current = false;
             if (isMountedRef.current) {
@@ -848,6 +906,7 @@ export default function ApplicationInterviewsPanel({
                                     Scheduled date and time <span className="application-interviews-required">*</span>
                                 </label>
                                 <input
+                                    ref={scheduledAtInputRef}
                                     id={`${formId}-scheduled-at`}
                                     className="application-interviews-input"
                                     type="datetime-local"
@@ -871,6 +930,7 @@ export default function ApplicationInterviewsPanel({
                                     Location <span className="application-interviews-optional">(optional)</span>
                                 </label>
                                 <input
+                                    ref={locationInputRef}
                                     id={`${formId}-location`}
                                     className="application-interviews-input"
                                     type="text"
@@ -893,6 +953,7 @@ export default function ApplicationInterviewsPanel({
                                     Meeting URL <span className="application-interviews-optional">(optional)</span>
                                 </label>
                                 <input
+                                    ref={meetingUrlInputRef}
                                     id={`${formId}-meeting-url`}
                                     className="application-interviews-input"
                                     type="url"
@@ -917,6 +978,7 @@ export default function ApplicationInterviewsPanel({
                                 Notes <span className="application-interviews-optional">(optional)</span>
                             </label>
                             <textarea
+                                ref={notesInputRef}
                                 id={`${formId}-notes`}
                                 className="application-interviews-textarea"
                                 value={draft.notes}
@@ -948,7 +1010,13 @@ export default function ApplicationInterviewsPanel({
                         </div>
 
                         {createError ? (
-                            <div id={createErrorId} className="application-interviews-alert application-interviews-alert-error" role="alert">
+                            <div
+                                ref={createErrorRef}
+                                id={createErrorId}
+                                className="application-interviews-alert application-interviews-alert-error"
+                                role="alert"
+                                tabIndex={-1}
+                            >
                                 <p className="application-interviews-alert-message">{createError}</p>
                             </div>
                         ) : null}
@@ -1124,6 +1192,7 @@ export default function ApplicationInterviewsPanel({
                                                             Scheduled date and time <span className="application-interviews-required">*</span>
                                                         </label>
                                                         <input
+                                                            ref={editScheduledAtInputRef}
                                                             id={`${editFormId}-${interview.id}-scheduled-at`}
                                                             className="application-interviews-input"
                                                             type="datetime-local"
@@ -1147,6 +1216,7 @@ export default function ApplicationInterviewsPanel({
                                                             Location <span className="application-interviews-optional">(optional)</span>
                                                         </label>
                                                         <input
+                                                            ref={editLocationInputRef}
                                                             id={`${editFormId}-${interview.id}-location`}
                                                             className="application-interviews-input"
                                                             type="text"
@@ -1169,6 +1239,7 @@ export default function ApplicationInterviewsPanel({
                                                             Meeting URL <span className="application-interviews-optional">(optional)</span>
                                                         </label>
                                                         <input
+                                                            ref={editMeetingUrlInputRef}
                                                             id={`${editFormId}-${interview.id}-meeting-url`}
                                                             className="application-interviews-input"
                                                             type="url"
@@ -1193,6 +1264,7 @@ export default function ApplicationInterviewsPanel({
                                                         Notes <span className="application-interviews-optional">(optional)</span>
                                                     </label>
                                                     <textarea
+                                                        ref={editNotesInputRef}
                                                         id={`${editFormId}-${interview.id}-notes`}
                                                         className="application-interviews-textarea"
                                                         value={editDraft.notes}
@@ -1224,7 +1296,13 @@ export default function ApplicationInterviewsPanel({
                                                 </div>
 
                                                 {editError ? (
-                                                    <div id={editErrorId} className="application-interviews-alert application-interviews-alert-error" role="alert">
+                                                    <div
+                                                        ref={editErrorRef}
+                                                        id={editErrorId}
+                                                        className="application-interviews-alert application-interviews-alert-error"
+                                                        role="alert"
+                                                        tabIndex={-1}
+                                                    >
                                                         <p className="application-interviews-alert-message">{editError}</p>
                                                     </div>
                                                 ) : null}

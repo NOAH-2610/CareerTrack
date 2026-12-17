@@ -225,6 +225,11 @@ export default function ApplicationNotesPanel({
         const validationError = validateNoteContent(draftContent);
         if (validationError) {
             setCreateError(validationError);
+            window.requestAnimationFrame(() => {
+                if (isMountedRef.current) {
+                    composerTextareaRef.current?.focus();
+                }
+            });
             return;
         }
 
@@ -278,6 +283,11 @@ export default function ApplicationNotesPanel({
             setCreateError(
                 getErrorMessage(err, "Unable to save note. Please try again."),
             );
+            window.requestAnimationFrame(() => {
+                if (isMountedRef.current) {
+                    composerTextareaRef.current?.focus();
+                }
+            });
         } finally {
             mutationLockRef.current = false;
             if (isMountedRef.current) {
@@ -325,6 +335,11 @@ export default function ApplicationNotesPanel({
         const validationError = validateNoteContent(editDraftRef.current);
         if (validationError) {
             setEditError(validationError);
+            window.requestAnimationFrame(() => {
+                if (isMountedRef.current) {
+                    editTextareaRef.current?.focus();
+                }
+            });
             return;
         }
 
@@ -376,6 +391,11 @@ export default function ApplicationNotesPanel({
             setEditError(
                 getErrorMessage(err, "Unable to update note. Please try again."),
             );
+            window.requestAnimationFrame(() => {
+                if (isMountedRef.current) {
+                    editTextareaRef.current?.focus();
+                }
+            });
         } finally {
             mutationLockRef.current = false;
             if (isMountedRef.current) {
