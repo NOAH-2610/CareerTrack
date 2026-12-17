@@ -37,6 +37,10 @@
 }
 
 .applications-breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 4px 0;
     color: var(--color-muted);
 }
 
