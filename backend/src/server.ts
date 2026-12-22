@@ -2,6 +2,9 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import prisma from "./lib/prisma";
+import { createCorsOptions } from "./config/cors";
+import { securityHeaders } from "./middleware/securityHeaders.middleware";
+import { requestErrorHandler } from "./middleware/requestError.middleware";
 import healthRoutes from "./routes/health.routes";
 import authRoutes from "./routes/auth.routes";
 import companyRoutes from "./routes/company.routes";
@@ -13,8 +16,10 @@ dotenv.config();
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use(cors(createCorsOptions()));
+app.use(express.json({ limit: "64kb" }));
 
 //Health check routes
 app.use("/", healthRoutes);
@@ -25,6 +30,8 @@ app.use("/companies", companyRoutes);
 app.use("/applications", applicationRoutes);
 app.use("/", noteRoutes);
 app.use("/", interviewRoutes);
+
+app.use(requestErrorHandler);
 
 const PORT = process.env.PORT || 5000;
 
