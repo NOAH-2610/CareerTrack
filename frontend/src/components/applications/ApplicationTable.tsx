@@ -8,9 +8,9 @@ export interface ApplicationTableProps {
     applications: Application[];
     companies: ReadonlyArray<Company>;
 
-    onRowClick?: (application: Application) => void;
+    onRowClick?: (application: Application, trigger?: HTMLElement | null) => void;
     onEdit?: (application: Application) => void;
-    onDelete?: (application: Application) => void;
+    onDelete?: (application: Application, trigger?: HTMLElement | null) => void;
 }
 
 export default function ApplicationTable({

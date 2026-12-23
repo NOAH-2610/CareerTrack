@@ -14,6 +14,7 @@ export interface DeleteApplicationDialogProps {
     isDeleting?: boolean;
     error?: string | null;
     restriction?: ApplicationDeletionRestriction | null;
+    getRestoreFocusTarget?: () => HTMLElement | null;
 }
 
 function buildDeletionGuidance(
@@ -59,6 +60,7 @@ export default function DeleteApplicationDialog({
     isDeleting = false,
     error = null,
     restriction = null,
+    getRestoreFocusTarget,
 }: DeleteApplicationDialogProps) {
     const descriptionId = useId();
     const errorId = useId();
@@ -99,6 +101,7 @@ export default function DeleteApplicationDialog({
                     ? `${descriptionId} ${errorId}`
                     : descriptionId
             }
+            getRestoreFocusTarget={getRestoreFocusTarget}
         >
             <div className="application-delete-dialog">
                 <header className="application-delete-dialog-header">

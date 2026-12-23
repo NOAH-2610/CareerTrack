@@ -37,7 +37,7 @@
 
 .application-notes-composer-hint {
     margin: 4px 0 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.84rem;
     line-height: 1.55;
 }
@@ -57,7 +57,7 @@
 
 .application-notes-saved-title {
     margin: 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -92,7 +92,7 @@
 }
 
 .application-notes-textarea::placeholder {
-    color: #7b8798;
+    color: #5e6c82;
 }
 
 .application-notes-textarea:hover:not(:disabled):not(:focus-visible) {
@@ -122,7 +122,7 @@
 
 .application-notes-counter {
     margin: 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.78rem;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
@@ -163,7 +163,7 @@
 .application-notes-panel-status {
     margin: 0;
     padding: 16px 18px;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.9rem;
     line-height: 1.5;
     background: #ffffff;
@@ -188,7 +188,7 @@
 
 .application-notes-panel-empty-copy {
     margin: 6px 0 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.86rem;
     line-height: 1.6;
 }
@@ -258,7 +258,7 @@
     flex-wrap: wrap;
     gap: 6px 14px;
     margin: 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.78rem;
     line-height: 1.5;
 }
@@ -273,7 +273,7 @@
 .application-notes-action-button {
     min-height: 44px;
     padding: 8px 12px;
-    color: #64748b;
+    color: var(--color-muted);
     background: transparent;
     border: 1px solid transparent;
     border-radius: 8px;

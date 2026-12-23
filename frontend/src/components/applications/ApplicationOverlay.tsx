@@ -21,6 +21,7 @@ export interface ApplicationOverlayProps {
     showCloseButton?: boolean;
     autoFocusOnOpen?: boolean;
     restoreFocusOnClose?: boolean;
+    getRestoreFocusTarget?: () => HTMLElement | null;
     panelClassName?: string;
 }
 
@@ -275,14 +276,17 @@ export default function ApplicationOverlay({
     showCloseButton = true,
     autoFocusOnOpen = true,
     restoreFocusOnClose = true,
+    getRestoreFocusTarget,
     panelClassName,
 }: ApplicationOverlayProps) {
     const panelRef = useRef<HTMLElement>(null);
     const onCloseRef = useRef(onClose);
+    const getRestoreFocusTargetRef = useRef(getRestoreFocusTarget);
 
     useEffect(() => {
         onCloseRef.current = onClose;
-    }, [onClose]);
+        getRestoreFocusTargetRef.current = getRestoreFocusTarget;
+    }, [onClose, getRestoreFocusTarget]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -390,7 +394,9 @@ export default function ApplicationOverlay({
             updateAccessibilityIsolation();
 
             if (wasTopmost && restoreFocusOnClose) {
-                restoreFocus(previouslyFocused);
+                restoreFocus(
+                    getRestoreFocusTargetRef.current?.() ?? previouslyFocused,
+                );
             }
         };
     }, [autoFocusOnOpen, isOpen, restoreFocusOnClose]);

@@ -13,7 +13,7 @@
   --color-primary: #3157d5;
   --color-primary-hover: #2445b5;
   --color-text: #172033;
-  --color-muted: #64748b;
+  --color-muted: #5e6c82;
   --color-border: #dbe3ef;
   --color-surface: #ffffff;
   --color-danger: #b42318;
@@ -138,7 +138,7 @@ a:focus-visible {
 }
 
 .form-field input::placeholder {
-  color: #94a3b8;
+  color: #5e6c82;
 }
 
 .form-field input:focus {

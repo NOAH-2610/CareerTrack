@@ -45,6 +45,29 @@ const INITIAL_SORT_BY = "createdAt";
 const INITIAL_SORT_ORDER = "desc";
 const SEARCH_DEBOUNCE_MS = 350;
 
+function resolveOverlayTrigger(
+    trigger: HTMLElement | null | undefined,
+    applicationId: number,
+    fallbackSelector: string,
+): HTMLElement | null {
+    if (trigger && isFocusRestoreTarget(trigger)) {
+        return trigger;
+    }
+
+    const active = document.activeElement;
+    if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        isFocusRestoreTarget(active)
+    ) {
+        return active;
+    }
+
+    return document.querySelector<HTMLElement>(
+        `[data-application-id="${applicationId}"].${fallbackSelector}`,
+    );
+}
+
 function isFocusRestoreTarget(
     element: HTMLElement | null,
 ): element is HTMLElement {
@@ -186,6 +209,7 @@ export default function ApplicationsPage() {
         applicationId: number | null;
     } | null>(null);
     const deletionFocusOriginRef = useRef<HTMLElement | null>(null);
+    const drawerFocusOriginRef = useRef<HTMLElement | null>(null);
     const deletionFocusAfterRefreshRef = useRef<{
         origin: HTMLElement | null;
     } | null>(null);
@@ -741,7 +765,15 @@ export default function ApplicationsPage() {
         setSearchParams(nextParams, { replace: true });
     }, [searchParams, setSearchParams]);
 
-    function handleApplicationSelect(application: Application): void {
+    function handleApplicationSelect(
+        application: Application,
+        trigger?: HTMLElement | null,
+    ): void {
+        drawerFocusOriginRef.current = resolveOverlayTrigger(
+            trigger,
+            application.id,
+            "application-table-row-action",
+        );
         setRequestedApplicationError(null);
         setSelectedApplicationOverrideValue(null);
         setSelectedApplicationId(application.id);
@@ -775,15 +807,19 @@ export default function ApplicationsPage() {
         }
     }
 
-    function handleDeleteApplication(application: Application): void {
+    function handleDeleteApplication(
+        application: Application,
+        trigger?: HTMLElement | null,
+    ): void {
         if (deletionInFlightRef.current) {
             return;
         }
 
-        deletionFocusOriginRef.current =
-            document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
+        deletionFocusOriginRef.current = resolveOverlayTrigger(
+            trigger,
+            application.id,
+            "application-table-action-delete",
+        );
         setDeletionError(null);
         setDeletionRestriction(null);
         setDeletionApplicationId(application.id);
@@ -794,7 +830,6 @@ export default function ApplicationsPage() {
             return;
         }
 
-        deletionFocusOriginRef.current = null;
         setDeletionApplicationId(null);
         setDeletionError(null);
         setDeletionRestriction(null);
@@ -1072,6 +1107,7 @@ export default function ApplicationsPage() {
                 onEdit={handleEditApplication}
                 onDelete={handleDeleteApplication}
                 token={token}
+                getRestoreFocusTarget={() => drawerFocusOriginRef.current}
             />
 
             <DeleteApplicationDialog
@@ -1085,6 +1121,7 @@ export default function ApplicationsPage() {
                 isDeleting={isDeleting}
                 error={deletionError}
                 restriction={deletionRestriction}
+                getRestoreFocusTarget={() => deletionFocusOriginRef.current}
             />
         </AppLayout>
     );

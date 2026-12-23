@@ -85,6 +85,7 @@ export interface ApplicationDetailDrawerProps {
     token?: string | null;
     notesCount?: number | null;
     interviewsCount?: number | null;
+    getRestoreFocusTarget?: () => HTMLElement | null;
 }
 
 function EditIcon() {
@@ -136,6 +137,7 @@ export default function ApplicationDetailDrawer({
     token = null,
     notesCount: notesCountProp = null,
     interviewsCount: interviewsCountProp = null,
+    getRestoreFocusTarget,
 }: ApplicationDetailDrawerProps) {
     const sectionId = useId();
     const tabsId = useId();
@@ -271,6 +273,7 @@ export default function ApplicationDetailDrawer({
             onClose={onClose}
             variant="drawer"
             ariaLabel={`Application details for ${position} at ${companyName}`}
+            getRestoreFocusTarget={getRestoreFocusTarget}
         >
             <div className="application-detail-drawer">
                 <header className="application-detail-drawer-header">

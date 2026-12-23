@@ -27,7 +27,7 @@
 
 .application-interviews-section-hint {
     margin: 4px 0 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.84rem;
     line-height: 1.55;
 }
@@ -35,7 +35,7 @@
 .application-interviews-status {
     margin: 0;
     padding: 14px 16px;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.9rem;
     line-height: 1.5;
     background: #ffffff;
@@ -156,7 +156,7 @@
     width: 48px;
     height: 48px;
     margin-bottom: 14px;
-    color: #64748b;
+    color: var(--color-muted);
     background: #ffffff;
     border: 1px solid #dbe3ef;
     border-radius: 999px;
@@ -174,7 +174,7 @@
 .application-interviews-empty-copy {
     max-width: 280px;
     margin: 6px 0 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.88rem;
     line-height: 1.6;
 }
@@ -241,7 +241,7 @@
 
 .application-interviews-detail-label {
     margin: 0 0 4px;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -286,7 +286,7 @@
 
 .application-interviews-notes-label {
     margin: 0 0 6px;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -381,7 +381,7 @@
 
 .application-interviews-composer-hint {
     margin: 4px 0 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.84rem;
     line-height: 1.55;
 }
@@ -437,7 +437,7 @@
 }
 
 .application-interviews-optional {
-    color: #64748b;
+    color: var(--color-muted);
     font-weight: 500;
 }
 
@@ -495,7 +495,7 @@
 
 .application-interviews-field-hint {
     margin: 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.78rem;
     line-height: 1.5;
 }
@@ -515,7 +515,7 @@
 
 .application-interviews-counter {
     margin: 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.78rem;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
@@ -537,7 +537,7 @@
 .application-interviews-form-status {
     min-height: 1.2em;
     margin: 0;
-    color: #64748b;
+    color: var(--color-muted);
     font-size: 0.82rem;
     line-height: 1.5;
 }

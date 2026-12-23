@@ -15,9 +15,9 @@ export interface ApplicationTableRowProps {
     application: Application;
     company?: Company;
 
-    onRowClick?: (application: Application) => void;
+    onRowClick?: (application: Application, trigger?: HTMLElement | null) => void;
     onEdit?: (application: Application) => void;
-    onDelete?: (application: Application) => void;
+    onDelete?: (application: Application, trigger?: HTMLElement | null) => void;
 }
 
 function EditIcon() {
@@ -83,7 +83,7 @@ export default function ApplicationTableRow({
         event: MouseEvent<HTMLButtonElement>,
     ): void {
         event.stopPropagation();
-        onRowClick?.(application);
+        onRowClick?.(application, event.currentTarget);
     }
 
     function handleEditClick(
@@ -97,7 +97,7 @@ export default function ApplicationTableRow({
         event: MouseEvent<HTMLButtonElement>,
     ): void {
         event.stopPropagation();
-        onDelete?.(application);
+        onDelete?.(application, event.currentTarget);
     }
 
     function handleJobLinkClick(
@@ -129,6 +129,7 @@ export default function ApplicationTableRow({
                     <button
                         type="button"
                         className="application-table-row-action"
+                        data-application-id={application.id}
                         aria-label={`Open details for ${accessiblePosition} at ${companyName}`}
                         onClick={handleOpenClick}
                     >
@@ -204,6 +205,7 @@ export default function ApplicationTableRow({
                             <button
                                 type="button"
                                 className="application-table-action application-table-action-delete"
+                                data-application-id={application.id}
                                 aria-label={`Delete application for ${accessiblePosition} at ${companyName}`}
                                 title="Delete application"
                                 onClick={handleDeleteClick}

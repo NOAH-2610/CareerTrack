@@ -952,7 +952,7 @@ export default function ApplicationForm({
                             style={{
                                 margin: 0,
                                 marginRight: "auto",
-                                color: "var(--color-muted, #64748b)",
+                                color: "var(--color-muted, #5e6c82)",
                                 fontSize: "0.9rem",
                                 lineHeight: 1.5,
                             }}
