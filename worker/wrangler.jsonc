@@ -1,0 +1,36 @@
+{
+  // PROVISIONAL Worker name (alphanumeric + hyphens, <=63 chars for workers.dev).
+  // Replace before first deploy if desired; the Cloudflare dashboard / Workers Builds
+  // Worker name must exactly match this "name". Changing it later creates a new Worker.
+  "name": "careertrack-api-gateway-provisional",
+
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-31",
+  "workers_dev": true,
+
+  // Non-secret plain-text variables ONLY. API_GATEWAY_SHARED_SECRET must NEVER be placed
+  // in plaintext "vars" here (or in any committed config file).
+  // Deployed Worker secrets are configured separately as encrypted Cloudflare secrets:
+  //   npx wrangler secret put API_GATEWAY_SHARED_SECRET
+  // Note: `wrangler secret put` changes the deployed Worker (it creates and deploys a new version
+  // immediately). It is deployment configuration, NOT local development configuration.
+  // Local `wrangler dev` secrets (such as API_GATEWAY_SHARED_SECRET) and local variable overrides
+  // belong in worker/.dev.vars, which is Git-ignored (worker/.dev.vars and worker/.dev.vars.* in
+  // root .gitignore). Never commit real secrets; do not put Worker runtime secrets in worker/.env
+  // (which Wrangler loads for its own CLI process, not as Worker env bindings).
+  "vars": {
+    // PLACEHOLDER backend origin (.invalid never resolves to a real host). Replace with the exact
+    // Render origin (https://<service>.onrender.com — https only, no trailing slash, no path/query).
+    // BACKEND_ORIGIN must remain HTTPS (https:) — the Worker rejects non-HTTPS origins.
+    // Local overrides of BACKEND_ORIGIN in worker/.dev.vars for `wrangler dev` must also use HTTPS.
+    "BACKEND_ORIGIN": "https://replace-with-render-service.invalid",
+
+    // PLACEHOLDER exact canonical frontend origin (.invalid never matches a real browser Origin).
+    // Replace with exact Pages production origin (https://<project>.pages.dev — no trailing slash,
+    // no wildcards; comma-separate multiple exact origins if ever required).
+    // Local frontend origins (e.g. http://localhost:5173) may be included in local CORS_ALLOWED_ORIGINS
+    // via an override in Git-ignored worker/.dev.vars for local `wrangler dev` (exact canonical
+    // http/https origins only, comma-separated, no trailing slashes).
+    "CORS_ALLOWED_ORIGINS": "https://replace-with-pages-project.invalid"
+  }
+}

@@ -1,6 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import jwt, { type JwtPayload } from "jsonwebtoken";
-import { expectFailure } from "node:test";
+import jwt from "jsonwebtoken";
 
 declare global {
     namespace Express {

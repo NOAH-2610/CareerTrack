@@ -2,7 +2,8 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 if (!API_BASE_URL) {
     throw new Error(
-        "VITE_API_BASE_URL is not configured. Check frontend/.env.local.",
+        "VITE_API_BASE_URL is not configured. Check frontend/.env.local. " +
+            "Set it to the CareerTrack API gateway URL (Cloudflare Worker in production).",
     );
 }
 

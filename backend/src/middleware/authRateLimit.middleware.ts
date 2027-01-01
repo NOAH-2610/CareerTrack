@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { readValidatedVisitorIp } from "./gatewayAuth.middleware";
 
 interface RateLimitOptions {
     limit: number;
@@ -6,16 +7,13 @@ interface RateLimitOptions {
     message: string;
 }
 
+const VISITOR_IDENTITY_MESSAGE = "Validated visitor identity is required.";
+
 // In-memory fixed-window limiter: state is per process and resets on restart.
-// Client identity uses the socket peer address only; X-Forwarded-For is not
-// parsed or trusted. Behind a reverse proxy this identifies the proxy, so all
-// clients share a bucket unless the deployment layer changes addressing.
-// This middleware intentionally does not change Express proxy configuration.
-//
-// Storage is bounded per limiter instance: at most MAX_ENTRIES client keys are
-// tracked. Expired entries are removed on access (O(1)). When inserting a new
-// key at capacity, the oldest inserted entry is evicted (Map insertion order),
-// which keeps memory bounded without scanning the whole map on normal requests.
+// Client identity is the validated visitor IP supplied by the authenticated
+// gateway middleware. Socket addresses and forwarding headers are never used as
+// identity here. The gateway middleware must run before this limiter; the
+// limiter still fails closed if identity is missing/invalid.
 interface RateLimitEntry {
     count: number;
     resetAt: number;
@@ -44,7 +42,7 @@ function parsePositiveIntEnv(
     return value;
 }
 
-function createAuthRateLimiter(options: RateLimitOptions) {
+export function createAuthRateLimiter(options: RateLimitOptions) {
     const entries = new Map<string, RateLimitEntry>();
 
     const middleware = function authRateLimiter(
@@ -52,7 +50,12 @@ function createAuthRateLimiter(options: RateLimitOptions) {
         res: Response,
         next: NextFunction,
     ): void {
-        const clientKey = req.socket.remoteAddress || "unknown";
+        const clientKey = readValidatedVisitorIp(req);
+        if (clientKey === null) {
+            res.status(400).json({ message: VISITOR_IDENTITY_MESSAGE });
+            return;
+        }
+
         const now = Date.now();
         const existing = entries.get(clientKey);
 
